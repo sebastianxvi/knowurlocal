@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use Carbon\Carbon;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -23,6 +24,7 @@ class SupportRequestCreated implements ShouldBroadcastNow
         public string $userName,
         public string $createdAt,
         public ?string $userProfilePictureUrl = null,
+        public ?int $userId = null,
     ) {
     }
 
@@ -57,6 +59,7 @@ class SupportRequestCreated implements ShouldBroadcastNow
     {
         return [
             'id' => $this->id,
+            'user_id' => $this->userId,
             'question' => $this->question,
             'status' => $this->status,
             'agency_id' => $this->agencyId,
@@ -64,6 +67,8 @@ class SupportRequestCreated implements ShouldBroadcastNow
             'user_name' => $this->userName,
             'user_profile_picture_url' => $this->userProfilePictureUrl,
             'created_at' => $this->createdAt,
+            'created_at_display' => Carbon::parse($this->createdAt)->timezone(config('app.timezone'))->format('M j, Y · g:i A'),
+            'created_date_display' => Carbon::parse($this->createdAt)->timezone(config('app.timezone'))->format('M j'),
         ];
     }
 }

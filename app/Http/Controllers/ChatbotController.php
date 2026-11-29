@@ -321,6 +321,7 @@ class ChatbotController extends Controller
 
         $duplicatePendingRequest = SupportRequest::query()
             ->where('user_id', auth()->id())
+            ->where('agency_id', $validated['agency_id'] ?? null)
             ->where('question', $question)
             ->where('status', 'pending')
             ->exists();
@@ -371,6 +372,7 @@ class ChatbotController extends Controller
                 userProfilePictureUrl: $supportRequest->user?->profile_picture
                     ? \Illuminate\Support\Facades\Storage::disk('public')->url($supportRequest->user->profile_picture)
                     : null,
+                userId: (int) $supportRequest->user_id,
             ));
         } catch (\Throwable $exception) {
             // The request is already persisted; a realtime outage must not

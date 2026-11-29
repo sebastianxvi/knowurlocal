@@ -993,6 +993,64 @@ function updateTrashNotice(card, inquiry) {
 }
 
 /**
+ * Reconcile citizen follow-up messages from the authoritative response
+ * history. The server response includes these messages separately from the
+ * latest official response, so rendering only latest_response would omit a
+ * newly submitted follow-up until the next full page render.
+ */
+function renderCitizenFollowUps(card, inquiry) {
+    const responses = Array.isArray(inquiry?.responses)
+        ? inquiry.responses
+        : [];
+
+    responses.forEach(response => {
+        const message = String(response?.follow_up_reason ?? '').trim();
+        const responseId = response?.id;
+        if (!message || responseId === undefined || responseId === null) return;
+
+        const existing = Array.from(card.querySelectorAll(
+            '.citizen-follow-up[data-follow-up-response-id]'
+        )).find(section => section.dataset.followUpResponseId === String(responseId));
+        if (existing) {
+            const paragraph = existing.querySelector('p');
+            if (paragraph && paragraph.textContent !== message) paragraph.textContent = message;
+            return;
+        }
+
+        const officialResponse = Array.from(card.querySelectorAll('.official-response'))
+            .find(section => String(section.dataset.responseId) === String(responseId));
+        if (!officialResponse) return;
+
+        const section = createElement('section', 'citizen-follow-up');
+        section.dataset.followUpResponseId = String(responseId);
+        section.setAttribute('aria-label', 'Your follow-up message');
+
+        const header = createElement('div', 'citizen-follow-up-header');
+        const label = document.createElement('span');
+        label.append(createIcon('ph-chat-circle-text'), document.createTextNode(' Your follow-up'));
+        header.appendChild(label);
+
+        if (response.responded_at) {
+            const date = new Date(response.responded_at);
+            if (!Number.isNaN(date.getTime())) {
+                const time = document.createElement('time');
+                time.dateTime = date.toISOString();
+                time.textContent = date.toLocaleString('en-US', {
+                    month: 'short', day: '2-digit', year: 'numeric',
+                    hour: 'numeric', minute: '2-digit',
+                });
+                header.appendChild(time);
+            }
+        }
+
+        const paragraph = document.createElement('p');
+        paragraph.textContent = message;
+        section.append(header, paragraph);
+        officialResponse.insertAdjacentElement('afterend', section);
+    });
+}
+
+/**
  * Updates an existing inquiry card with authoritative
  * data returned from Laravel.
  */
@@ -1031,12 +1089,19 @@ export function updateInquiryCard(
     const summaryPreview = card.querySelector('.messenger-row-preview');
     if (summaryPreview && inquiry.deleted_at) {
         summaryPreview.textContent = 'Ticket moved to trash by administration';
-    } else if (summaryPreview && summaryPreview.textContent.trim() === 'Ticket moved to trash by administration') {
+    } else if (summaryPreview) {
+        const latestFollowUp = Array.isArray(inquiry.responses)
+            ? inquiry.responses.slice().reverse().find(response => String(response?.follow_up_reason ?? '').trim())
+            : null;
         const responseText = (inquiry.latest_response?.components || [])
             .filter(component => component.type === 'text' && component.content)
             .map(component => component.content)
             .join(' ');
-        summaryPreview.textContent = responseText || inquiry.answer || inquiry.question || 'Ticket submitted';
+        summaryPreview.textContent = latestFollowUp?.follow_up_reason
+            || responseText
+            || inquiry.answer
+            || inquiry.question
+            || 'Ticket submitted';
     }
 
     if (!inquiry.deleted_at) {
@@ -1044,6 +1109,8 @@ export function updateInquiryCard(
             card,
             inquiry
         );
+
+        renderCitizenFollowUps(card, inquiry);
 
         if (inquiry.latest_response) {
             removePendingMessage(card);

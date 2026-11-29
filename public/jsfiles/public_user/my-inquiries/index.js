@@ -64,10 +64,10 @@ async function loadInquiryFeature(path, initializerName) {
 
 void Promise.allSettled([
     loadInquiryFeature('./components/filters.js?v=20261118-agency-abbreviation-search-1', 'initializeFilters'),
-    loadInquiryFeature('./components/confirmation.js?v=63cb284e0a78e8cc', 'initializeConfirmation'),
+    loadInquiryFeature('./components/confirmation.js?v=32d306d086450cb833e0430dd7f7786b', 'initializeConfirmation'),
     loadInquiryFeature('./components/lightbox.js?v=20261118-lightbox-fallback-1', 'initializeLightbox'),
-    loadInquiryFeature('./components/realtime.js?v=20261118-realtime-1', 'initializeRealtime'),
-    loadInquiryFeature('./components/create-ticket.js?v=20261118-agency-picker-close-2', 'initializeCreateTicket'),
+    loadInquiryFeature('./components/realtime.js?v=bff543743f45dc8e82a1b65fdc46d354', 'initializeRealtime'),
+    loadInquiryFeature('./components/create-ticket.js?v=20261129-no-refresh-created-ticket-1', 'initializeCreateTicket'),
 ]);
 
 
@@ -78,8 +78,7 @@ function initializeMessengerInbox() {
     const layout = document.querySelector('.messenger-inquiries');
     if (!originalList || !pane || !layout) return;
 
-    const cards = Array.from(originalList.querySelectorAll('.inquiry-card'));
-    if (!cards.length) return;
+    let cards = Array.from(originalList.querySelectorAll('.inquiry-card'));
 
     // Keep the original server-rendered records in the DOM so existing filters,
     // response-confirmation handlers, realtime updates and read tracking continue
@@ -605,10 +604,32 @@ function initializeMessengerInbox() {
                     const validation = data.errors ? Object.values(data.errors).flat()[0] : null;
                     throw new Error(validation || data.message || 'Unable to send your ticket. Please try again.');
                 }
-                const next = new URL(window.location.href);
-                next.searchParams.delete('ticket');
-                next.searchParams.set('ticket_created', String(data.support_request_id || ''));
-                window.location.assign(next.toString());
+                const ticketId = Number(data.support_request_id);
+                if (!Number.isSafeInteger(ticketId) || ticketId <= 0) {
+                    throw new Error('The ticket was created, but its ID could not be confirmed.');
+                }
+                const detailResponse = await fetch(`/my-inquiries/${encodeURIComponent(ticketId)}`, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    cache: 'no-store'
+                });
+                const detail = await detailResponse.json().catch(() => ({}));
+                if (!detailResponse.ok || detail.success !== true || typeof detail.card_html !== 'string') {
+                    throw new Error('Your ticket was saved, but the inbox could not be updated. Please refresh to view it.');
+                }
+                textarea.value = '';
+                textarea.style.height = '';
+                window.dispatchEvent(new CustomEvent('inquiry:created', {
+                    detail: { id: ticketId, cardHtml: detail.card_html }
+                }));
+                const existingError = composer.querySelector('.messenger-composer-error');
+                existingError?.remove();
+                send.disabled = false;
+                send.removeAttribute('aria-busy');
+                send.setAttribute('aria-label', 'Send ticket');
+                send.classList.remove('is-loading');
+                send.innerHTML = '<i class="ph-light ph-arrow-up" aria-hidden="true"></i>';
             } catch (error) {
                 let alert = composer.querySelector('.messenger-composer-error');
                 if (!alert) {
@@ -750,6 +771,46 @@ function initializeMessengerInbox() {
             if (welcome) welcome.hidden = false;
         }
     }
+
+    // A successfully-created ticket is returned as the canonical server-rendered
+    // card. Add it to the hidden source records, then rebuild the agency list.
+    // This supports both another ticket in an existing agency and a brand-new agency.
+    window.addEventListener('inquiry:created', event => {
+        const html = event.detail?.cardHtml;
+        const ticketId = String(event.detail?.id || '');
+        if (typeof html !== 'string' || !/^\d+$/.test(ticketId)) return;
+        const template = document.createElement('template');
+        template.innerHTML = html.trim();
+        const card = template.content.querySelector('.inquiry-card');
+        if (!card || String(card.dataset.id) !== ticketId) return;
+        if (cards.some(existing => String(existing.dataset.id) === ticketId)) return;
+
+        source.appendChild(card);
+        cards.push(card);
+        renderAgencyRows();
+
+        const key = agencyKey(card);
+        selectedKey = key;
+        renderAgencyRows();
+        openAgency(key, false);
+
+        const thread = pane.querySelector(`.messenger-ticket-thread[data-ticket-id="${CSS.escape(ticketId)}"]`);
+        const button = thread?.querySelector('.messenger-ticket-bubble');
+        if (thread && button && !thread.classList.contains('is-expanded')) {
+            thread.classList.add('is-expanded');
+            button.setAttribute('aria-expanded', 'true');
+            const details = thread.querySelector('.messenger-detail-clone');
+            if (details) { details.hidden = false; details.setAttribute('aria-hidden', 'false'); }
+        }
+
+        try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('ticket', ticketId);
+            url.searchParams.delete('ticket_created');
+            history.replaceState({}, '', url);
+        } catch (_) {}
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
 
     // Search/filter code updates the canonical ticket elements. Observe those
     // visibility changes and rebuild the agency inbox without replacing them.

@@ -374,7 +374,7 @@
 
                 </section>
                     @if ($historicalResponse->follow_up_reason)
-                        <section class="citizen-follow-up" aria-label="Your follow-up message">
+                        <section class="citizen-follow-up" data-follow-up-response-id="{{ $historicalResponse->id }}" aria-label="Your follow-up message">
                             <div class="citizen-follow-up-header">
                                 <span><i class="ph-light ph-chat-circle-text" aria-hidden="true"></i> Your follow-up</span>
                                 @if ($historicalResponse->responded_at)

@@ -6,10 +6,11 @@
  * Laravel then provides the authoritative state.
  */
 
-import { updateInquiryCard } from './inquiry-card.js';
+import { updateInquiryCard } from './inquiry-card.js?v=f9a50a92e4dcae0c22160c5f46ceeaea';
 
 let realtimeInitialized = false;
 let realtimeRetryTimer = null;
+const inquiryFetchesInFlight = new Map();
 
 const MAX_RETRIES = 40;
 const RETRY_DELAY = 500;
@@ -113,48 +114,48 @@ function findInquiryCard(supportRequestId) {
  * Fetch the authoritative inquiry state from Laravel.
  */
 async function fetchInquiry(supportRequestId) {
-    const response = await fetch(
-        `/my-inquiries/${encodeURIComponent(
-            supportRequestId
-        )}`,
-        {
-            method: 'GET',
+    const id = Number(supportRequestId);
 
-            headers: {
-                'Accept': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-            },
+    // Coalesce simultaneous events for the same ticket. Reverb can deliver
+    // both a response event and a status event for one database operation.
+    if (inquiryFetchesInFlight.has(id)) {
+        return inquiryFetchesInFlight.get(id);
+    }
 
-            credentials: 'same-origin',
+    const request = (async () => {
+        const response = await fetch(
+            `/my-inquiries/${encodeURIComponent(id)}`,
+            {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                credentials: 'same-origin',
+                cache: 'no-store',
+            }
+        );
 
-            cache: 'no-store',
+        if (!response.ok) {
+            throw new Error(`Inquiry request failed with status ${response.status}.`);
         }
-    );
 
-    /**
-     * Authentication/authorization failures should not
-     * be treated as valid realtime data.
-     */
-    if (!response.ok) {
-        throw new Error(
-            `Inquiry request failed with status ${response.status}.`
-        );
+        const data = await response.json();
+        if (!data || data.success !== true || !data.inquiry || typeof data.inquiry !== 'object') {
+            throw new Error('Laravel returned an invalid inquiry response.');
+        }
+
+        return data.inquiry;
+    })();
+
+    inquiryFetchesInFlight.set(id, request);
+    try {
+        return await request;
+    } finally {
+        if (inquiryFetchesInFlight.get(id) === request) {
+            inquiryFetchesInFlight.delete(id);
+        }
     }
-
-    const data = await response.json();
-
-    if (
-        !data ||
-        data.success !== true ||
-        !data.inquiry ||
-        typeof data.inquiry !== 'object'
-    ) {
-        throw new Error(
-            'Laravel returned an invalid inquiry response.'
-        );
-    }
-
-    return data.inquiry;
 }
 
 /**
@@ -336,9 +337,6 @@ async function handleRealtimeStatusUpdate(payload) {
         if (inquiry.deleted_at) {
             showTrashedNotification(inquiry);
             refreshInquiryTabUnreadCounts();
-        } else if (payload.action === 'restored') {
-            window.location.reload();
-            return;
         }
 
         window.dispatchEvent(

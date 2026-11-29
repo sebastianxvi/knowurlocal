@@ -1,5 +1,25 @@
 const DRAFT_KEY = "knowurlocal:new-ticket-draft";
 
+async function publishCreatedTicket(ticketId) {
+    const id = Number(ticketId);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new Error("The ticket was created, but its ID could not be confirmed. Please refresh to verify it.");
+    }
+    const response = await fetch(`/my-inquiries/${encodeURIComponent(id)}`, {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" },
+        cache: "no-store"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.success !== true || typeof data.card_html !== "string") {
+        throw new Error("Your ticket was saved, but the inbox could not be updated. Please refresh to view it.");
+    }
+    window.dispatchEvent(new CustomEvent("inquiry:created", {
+        detail: { id, cardHtml: data.card_html }
+    }));
+}
+
 export function initializeCreateTicket() {
     const modal = document.querySelector("[data-ticket-modal]");
     const form = modal?.querySelector("[data-ticket-create-form]");
@@ -247,10 +267,10 @@ export function initializeCreateTicket() {
                 }
                 throw new Error(data.message || (response.status === 429 ? "Too many requests. Please wait a moment and try again." : "We couldn't submit your ticket. Please try again."));
             }
+            await publishCreatedTicket(data.support_request_id);
             sessionStorage.removeItem(DRAFT_KEY);
-            const next = new URL(window.location.href);
-            next.searchParams.set("ticket_created", String(data.support_request_id || ""));
-            window.location.assign(next.toString());
+            form.reset();
+            close();
         } catch (error) {
             showError(error.message || "We couldn't submit your ticket. Please try again.");
         } finally {

@@ -549,6 +549,9 @@ Route::middleware(['auth', 'admin.only', 'no.cache'])->group(function () {
     Route::get('/support-requests', [SupportRequestController::class, 'index'])
         ->name('admin.support.requests');
 
+    Route::get('/support-requests/{id}/conversation-sync', [SupportRequestController::class, 'conversationSync'])
+        ->whereNumber('id')->middleware('throttle:120,1')->name('admin.support.conversation-sync');
+
     Route::post('/support-requests/reply', [SupportRequestController::class, 'reply'])
         ->name('admin.support.reply');
 
@@ -831,6 +834,8 @@ Route::prefix('agency-admin')
         })->whereNumber('response')->name('evaluations.responses.delete');
         Route::get('/tickets', [\App\Http\Controllers\AgencyAdminController::class, 'tickets'])
             ->name('tickets');
+        Route::get('/tickets/{ticketId}/conversation-sync', [SupportRequestController::class, 'conversationSync'])
+            ->whereNumber('ticketId')->middleware('throttle:120,1')->name('tickets.conversation-sync');
         Route::post('/tickets/{ticketId}/trash', [\App\Http\Controllers\AgencyAdminController::class, 'trashTicket'])
             ->whereNumber('ticketId')->middleware('throttle:20,1')->name('tickets.trash');
         Route::post('/tickets/respond', [\App\Http\Controllers\AgencyAdminController::class, 'respondToTicket'])

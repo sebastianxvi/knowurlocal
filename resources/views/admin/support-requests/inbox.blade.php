@@ -449,7 +449,7 @@
 </style>
 @endpush
 @section('content')
-<div class="agency-inbox {{ $selectedUser ? 'ai-mobile-show-conversation' : 'ai-mobile-show-list' }} {{ $selectedAgencyId ? 'has-selected-agency' : '' }}" data-agency-inbox data-agency-id="{{ (int) ($agency->id ?? 0) }}" data-selected-ticket-id="{{ (int) ($selectedTicket->id ?? 0) }}">
+<div class="agency-inbox {{ $selectedUser ? 'ai-mobile-show-conversation' : 'ai-mobile-show-list' }} {{ $selectedAgencyId ? 'has-selected-agency' : '' }}" data-agency-inbox data-agency-id="{{ (int) ($agency->id ?? 0) }}" data-selected-ticket-id="{{ (int) ($selectedTicket->id ?? 0) }}" data-inbox-base-url="{{ route('admin.support.requests') }}" data-selected-user-id="{{ (int) ($selectedUser->id ?? 0) }}" data-selected-agency-id="{{ (int) ($selectedAgencyId ?? 0) }}" data-conversation-sync-url="{{ route('admin.support.conversation-sync', ['id' => $selectedTicket->id ?? 0]) }}">
     <aside class="ai-sidebar">
         <div class="ai-sidebar-head"><h2>User Tickets</h2><p>{{ $conversations->count() }} citizen conversation{{ $conversations->count() === 1 ? '' : 's' }}</p>
             <form method="GET" action="{{ route('admin.support.requests') }}"><input class="ai-search" type="search" name="search" value="{{ $search }}" placeholder="Search citizens or tickets..." aria-label="Search citizens or tickets"></form>
@@ -460,7 +460,7 @@
             @php($latest = $conversation->first())
             @php($personName = trim(($person?->first_name ?? '').' '.($person?->last_name ?? '')) ?: 'Citizen')
             @php($unreadAgencyCount = $conversation->filter(fn ($ticket) => !$ticket->trashed() && $ticket->agency && ($ticket->citizen_activity_at && (!$ticket->agency_seen_at || $ticket->citizen_activity_at > $ticket->agency_seen_at)))->pluck('agency_id')->unique()->count())
-            <a class="ai-item {{ $selectedUser && (int)$selectedUser->id === (int)$person?->id ? 'active' : '' }}" href="{{ route('admin.support.requests', ['user' => $person?->id, 'search' => $search ?: null]) }}">
+            <a class="ai-item {{ $selectedUser && (int)$selectedUser->id === (int)$person?->id ? 'active' : '' }}" data-user-id="{{ (int) ($person?->id ?? 0) }}" data-ticket-count="{{ $conversation->count() }}" data-unread-agency-ids="{{ $conversation->filter(fn ($ticket) => !$ticket->trashed() && $ticket->agency && $ticket->citizen_activity_at && (!$ticket->agency_seen_at || $ticket->citizen_activity_at > $ticket->agency_seen_at))->pluck('agency_id')->unique()->implode(',') }}" href="{{ route('admin.support.requests', ['user' => $person?->id, 'search' => $search ?: null]) }}">
                 <div class="ai-item-top"><span class="ai-avatar ai-citizen-avatar" aria-hidden="true">
                     @if($person?->profile_picture)
                         <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($person->profile_picture) }}" alt="" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false">
@@ -490,7 +490,7 @@
         <div class="ai-ticket-list-view"><p class="ai-ticket-picker-label">Agencies contacted by this citizen</p><div class="ai-ticket-list">
         @forelse($selectedAgencies as $agencyGroup)
           @php($agencyUnreadCount = $agencyGroup->tickets->filter(fn ($ticket) => !$ticket->trashed() && ($ticket->citizen_activity_at && (!$ticket->agency_seen_at || $ticket->citizen_activity_at > $ticket->agency_seen_at)))->count())
-          <a class="ai-ticket-list-option" href="{{ route('admin.support.requests', ['user'=>$selectedUser->id,'agency'=>$agencyGroup->agency->id,'search'=>$search ?: null]) }}"><span class="ai-ticket-list-main"><strong>{{ $agencyGroup->agency->agency_name }}</strong><span>{{ $agencyGroup->tickets->count() }} ticket{{ $agencyGroup->tickets->count()===1?'':'s' }} · Latest: {{ \Illuminate\Support\Str::limit($agencyGroup->tickets->first()->question, 85) }}</span></span><span class="ai-ticket-list-meta">@if($agencyUnreadCount > 0)<span class="ai-unread-count" aria-label="{{ $agencyUnreadCount }} unread tickets" title="{{ $agencyUnreadCount }} unread tickets">{{ $agencyUnreadCount }}</span>@endif {{ $agencyGroup->tickets->first()->created_at?->format('M j, Y') }} <i class="ph ph-caret-right" aria-hidden="true"></i></span></a>
+          <a class="ai-ticket-list-option" data-agency-id="{{ (int) $agencyGroup->agency->id }}" data-ticket-count="{{ $agencyGroup->tickets->count() }}" href="{{ route('admin.support.requests', ['user'=>$selectedUser->id,'agency'=>$agencyGroup->agency->id,'search'=>$search ?: null]) }}"><span class="ai-ticket-list-main"><strong>{{ $agencyGroup->agency->agency_name }}</strong><span>{{ $agencyGroup->tickets->count() }} ticket{{ $agencyGroup->tickets->count()===1?'':'s' }} · Latest: {{ \Illuminate\Support\Str::limit($agencyGroup->tickets->first()->question, 85) }}</span></span><span class="ai-ticket-list-meta">@if($agencyUnreadCount > 0)<span class="ai-unread-count" aria-label="{{ $agencyUnreadCount }} unread tickets" title="{{ $agencyUnreadCount }} unread tickets">{{ $agencyUnreadCount }}</span>@endif <span data-agency-date>{{ $agencyGroup->tickets->first()->created_at?->format('M j, Y') }}</span> <i class="ph ph-caret-right" aria-hidden="true"></i></span></a>
         @empty <div class="ai-empty">This citizen has no tickets associated with an agency.</div> @endforelse
         </div></div>
         @else
@@ -631,7 +631,7 @@
                     </article>
                     @php($reopenMessageRendered = true)
                 @endif
-                <article class="ai-response"><div class="ai-response-meta">Official response · {{ $response->admin ? trim($response->admin->first_name.' '.$response->admin->last_name) : 'Agency administrator' }} · {{ $response->forwarded_at?->format('M j, Y · g:i A') }}</div><div class="ai-bubble">
+                <article class="ai-response" data-live-response-id="{{ (int) $response->id }}"><div class="ai-response-meta">Official response · {{ $response->admin ? trim($response->admin->first_name.' '.$response->admin->last_name) : 'Agency administrator' }} · {{ $response->forwarded_at?->format('M j, Y · g:i A') }}</div><div class="ai-bubble">
                 @if($response->components->where('type', 'image')->isNotEmpty())<div class="ai-image-grid" aria-label="Response images">@foreach($response->components->where('type', 'image') as $component)
                     @php($imageUrl = route('admin.support.response-attachment',['supportRequestId'=>$selectedTicket->id,'responseId'=>$response->id,'componentId'=>$component->id]))
                     <div class="ai-component ai-component-image">
@@ -744,90 +744,259 @@
 (()=>{
  const inbox=document.querySelector('[data-agency-inbox]');
  if(!inbox)return;
+ const syncUrl=inbox.dataset.conversationSyncUrl;
+ const ticketId=Number(inbox.dataset.selectedTicketId||0);
+ if(!syncUrl||!ticketId)return;
+ let pending=null,lastSnapshot=null;
+ const messages=document.querySelector('.ai-messages');
+ const form=document.querySelector('[data-response-form]');
+ const setComposer=allowed=>{
+   if(!form)return;
+   form.querySelectorAll('button,input,textarea').forEach(el=>{
+     if(el.type==='hidden'||el.name==='_token'||el.name==='request_id')return;
+     el.disabled=!allowed;
+   });
+   form.dataset.canRespond=allowed?'1':'0';
+ };
+ const appendMessage=message=>{
+   if(!messages||!message||!message.id||messages.querySelector(`[data-live-response-id="${Number(message.id)}"]`))return;
+   const article=document.createElement('article');
+   article.className='ai-response';
+   article.dataset.liveResponseId=String(message.id);
+   const meta=document.createElement('div');meta.className='ai-response-meta';
+   const date=message.responded_at?new Date(message.responded_at):null;
+   meta.textContent='Official response · '+(message.admin||'Administrator')+(date&&!Number.isNaN(date.valueOf())?' · '+date.toLocaleString():'');
+   article.append(meta);
+   // Match the exact server-rendered structure so live messages inherit
+   // the same Messenger bubble styling and responsive sizing.
+   const bubble=document.createElement('div');
+   bubble.className='ai-bubble';
+   (Array.isArray(message.components)?message.components:[]).forEach(component=>{
+     if(component.type==='text'){
+       const body=document.createElement('div');body.className='ai-component ai-component-text';body.style.whiteSpace='pre-wrap';body.textContent=component.content||'';bubble.append(body);
+     }else if(component.type==='link'||component.type==='qr_code'){
+       let url;try{url=new URL(component.content)}catch{return}
+       if(!['http:','https:'].includes(url.protocol))return;
+       if(component.type==='link'){
+         const a=document.createElement('a');a.className='ai-response-link is-link';a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=component.label||url.hostname;bubble.append(a);
+       }else{
+         const wrap=document.createElement('div');wrap.className='ai-component ai-response-qr';
+         const label=document.createElement('div');label.className='ai-component-label';label.textContent=component.label||'QR code';
+         const qr=document.createElement('div');qr.className='response-qr-code';qr.dataset.qrValue=url.href;wrap.append(label,qr);bubble.append(wrap);
+       }
+     }else if((component.type==='image'||component.type==='file')&&component.attachment_url){
+       const a=document.createElement('a');a.href=component.attachment_url;a.rel='noopener noreferrer';a.textContent=component.label||(component.type==='image'?'View image':'Download attachment');
+       if(component.type==='file')a.download='';bubble.append(a);
+       if(component.type==='image'){
+         const img=document.createElement('img');img.src=component.attachment_url;img.alt=component.label||'Response image';img.loading='lazy';img.style.maxWidth='100%';bubble.append(img);
+       }
+     }
+   });
+   article.append(bubble);
+   messages.append(article);
+   article.querySelectorAll('.response-qr-code[data-qr-value]').forEach(container=>{
+     const Core=window.QRCodeCore;if(typeof Core!=='function')return;
+     try{const qr=new Core(0,Core.CorrectLevel?.M??1);qr.addData(container.dataset.qrValue);qr.make();const size=qr.getModuleCount(),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',`0 0 ${size} ${size}`);svg.setAttribute('width','160');svg.setAttribute('height','160');for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(qr.isDark(y,x)){const rect=document.createElementNS(svg.namespaceURI,'rect');rect.setAttribute('x',x);rect.setAttribute('y',y);rect.setAttribute('width','1');rect.setAttribute('height','1');svg.append(rect)}container.append(svg)}catch(error){console.warn('QR rendering failed',error)}
+   });
+ };
+ const appendFollowUp=message=>{
+    const reason=String(message?.follow_up_reason||'').trim();
+    if(!reason||!messages)return;
+    const responseId=Number(message.id);
+    if(!Number.isSafeInteger(responseId)||responseId<=0)return;
+    let article=messages.querySelector(`[data-live-followup-response-id="${responseId}"]`);
+    if(!article){
+      article=document.createElement('article');
+      article.className='ai-follow-up';
+      article.dataset.liveFollowupResponseId=String(responseId);
+      article.setAttribute('aria-label','Citizen follow-up');
+      const bubble=document.createElement('div');
+      bubble.className='ai-follow-up-bubble';
+      const label=document.createElement('div');
+      label.className='ai-follow-up-label';
+      const body=document.createElement('div');
+      body.style.whiteSpace='pre-wrap';
+      body.style.overflowWrap='anywhere';
+      bubble.append(label,body);
+      article.append(bubble);
+      messages.append(article);
+    }
+    const body=article.querySelector('.ai-follow-up-bubble > div:last-child');
+    if(body)body.textContent=reason;
+    const date=message.responded_at?new Date(message.responded_at):null;
+    const label=article.querySelector('.ai-follow-up-label');
+    const formattedDate=date&&!Number.isNaN(date.valueOf())
+      ? date.toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})
+      : '';
+    if(label)label.textContent='Citizen follow-up'+(formattedDate?' · '+formattedDate:'');
+  };
+  const sync=()=>{
+   if(pending)return pending;
+   pending=fetch(syncUrl,{headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'},credentials:'same-origin',cache:'no-store'})
+    .then(async response=>{if(!response.ok)throw Error('Conversation sync failed');return response.json()})
+    .then(data=>{
+      if(!data.success||Number(data.ticket_id)!==ticketId)return;
+      lastSnapshot=data;
+      (data.messages||[]).forEach(message=>{appendMessage(message);appendFollowUp(message);});
+      setComposer(Boolean(data.can_respond));
+      inbox.dataset.ticketStatus=data.status||'';
+      inbox.dataset.ticketTrashed=data.is_trashed?'1':'0';
+      messages?.scrollTo({top:messages.scrollHeight,behavior:'smooth'});
+    }).catch(error=>{console.warn('Unable to synchronize support conversation.',error)})
+    .finally(()=>{pending=null});
+   return pending;
+ };
+ window.addEventListener('knowurlocal:conversation-sync',sync);
+ window.addEventListener('focus',sync);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+ inbox.addEventListener('support:response-saved',sync);
+ sync();
+})();
+</script>
+<script>
+(()=>{
+ const inbox=document.querySelector('[data-agency-inbox]');
+ if(!inbox)return;
 
  const agencyId=Number(inbox.dataset.agencyId);
  const selectedTicketId=Number(inbox.dataset.selectedTicketId||0);
  const role=@json(auth()->user()->role);
  const isAgencyAdmin=role==='agency_admin';
- const channelName=isAgencyAdmin
+
+    const inboxUrl=(params)=>{
+    const url=new URL(inbox.dataset.inboxBaseUrl||window.location.pathname,window.location.href);
+    const search=inbox.querySelector('.ai-search')?.value;
+    if(search)url.searchParams.set('search',search);
+    Object.entries(params).forEach(([key,value])=>{if(value!==null&&value!==undefined&&value!=='')url.searchParams.set(key,String(value));});
+    return url.pathname+url.search;
+  };
+  const formatTicketDate=(value)=>{
+    const date=value?new Date(value):new Date();
+    if(Number.isNaN(date.getTime()))return '';
+    const day=date.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+    const time=date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'UTC'});
+    return `${day} · ${time}`;
+  };
+  const setUnreadBadge=(container,count,label)=>{
+    if(!container)return;
+    let badge=container.querySelector(':scope > .ai-unread-count');
+    if(count>0){
+      if(!badge){
+        badge=document.createElement('span');badge.className='ai-unread-count';
+        const caret=container.classList.contains('ai-ticket-list-meta')?container.querySelector('i'):null;
+        if(caret)container.insertBefore(badge,caret);else container.append(badge);
+      }
+      badge.textContent=String(count);
+      badge.setAttribute('role','img');
+      badge.setAttribute('aria-label',label);
+      badge.title=label;
+    }else if(badge){badge.remove();}
+  };
+  const upsertCreatedTicket=(payload)=>{
+    const ticketId=Number(payload?.id), userId=Number(payload?.user_id);
+    if(!Number.isSafeInteger(ticketId)||ticketId<=0||!Number.isSafeInteger(userId)||userId<=0)return;
+    const userName=String(payload.user_name||'Citizen');
+    const question=String(payload.question||'New support ticket');
+    const status=String(payload.status||'pending').replace(/_/g,' ');
+    const date=payload.created_at?new Date(payload.created_at):new Date();
+    const dateLabel=String(payload.created_date_display||(!Number.isNaN(date.getTime())?date.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'}):''));
+    const fullDateLabel=String(payload.created_at_display||formatTicketDate(payload.created_at));
+    const agencyId=Number(payload.agency_id||0);
+    const list=inbox.querySelector('.ai-list');
+    if(list){
+      let item=list.querySelector(`.ai-item[data-user-id="${userId}"]`);
+      const isNewConversation=!item;
+      if(!item){
+        item=document.createElement('a');item.className='ai-item';item.dataset.userId=String(userId);item.dataset.ticketCount='0';
+        if(isAgencyAdmin)item.dataset.unreadTicketCount='0';
+        else item.dataset.unreadAgencyIds='';
+        const top=document.createElement('div');top.className='ai-item-top';
+        const avatar=document.createElement('span');avatar.className='ai-avatar ai-citizen-avatar';avatar.setAttribute('aria-hidden','true');
+        if(payload.user_profile_picture_url){const img=document.createElement('img');img.src=payload.user_profile_picture_url;img.alt='';img.loading='lazy';avatar.append(img);}
+        const name=document.createElement('span');name.className='ai-item-name';name.textContent=userName;
+        const dateNode=document.createElement('span');dateNode.className='ai-item-date';top.append(avatar,name,dateNode);
+        const preview=document.createElement('div');preview.className='ai-preview';
+        const meta=document.createElement('span');meta.className='ai-status';
+        item.append(top,preview,meta);list.prepend(item);
+      }
+      const count=Number(item.dataset.ticketCount||0)+1;item.dataset.ticketCount=String(count);
+      item.href=inboxUrl({user:userId});
+      const name=item.querySelector('.ai-item-name');if(name)name.textContent=userName;
+      const dateNode=item.querySelector('.ai-item-date');if(dateNode)dateNode.textContent=dateLabel;
+      const preview=item.querySelector('.ai-preview');if(preview)preview.textContent=`#${ticketId} · ${question.length>55?question.slice(0,52)+'…':question}`;
+      const meta=item.querySelector('.ai-status');if(meta)meta.textContent=`${count} ticket${count===1?'':'s'} · ${status.charAt(0).toUpperCase()+status.slice(1)}`;
+      item.dataset.latestTicketId=String(ticketId);
+
+      if(isAgencyAdmin){
+        const unread=Number(item.dataset.unreadTicketCount||0)+1;
+        item.dataset.unreadTicketCount=String(unread);
+        setUnreadBadge(item.querySelector('.ai-item-top'),unread,`${unread} unread tickets`);
+      }else if(agencyId>0){
+        const unreadAgencies=new Set(String(item.dataset.unreadAgencyIds||'').split(',').filter(Boolean));
+        unreadAgencies.add(String(agencyId));
+        item.dataset.unreadAgencyIds=Array.from(unreadAgencies).join(',');
+        setUnreadBadge(item.querySelector('.ai-item-top'),unreadAgencies.size,`${unreadAgencies.size} agencies with unread updates`);
+      }
+      const heading=inbox.querySelector('.ai-sidebar-head p');
+      if(heading)heading.textContent=`${list.querySelectorAll('.ai-item').length} citizen conversation${list.querySelectorAll('.ai-item').length===1?'':'s'}`;
+    }
+
+    // Keep the selected citizen's agency/ticket picker and unread markers in sync.
+    if(Number(inbox.dataset.selectedUserId||0)===userId){
+      const picker=inbox.querySelector('.ai-ticket-list');
+      const selectedAgencyId=Number(inbox.dataset.selectedAgencyId||0);
+      if(picker && (isAgencyAdmin || (selectedAgencyId>0 && agencyId===selectedAgencyId))){
+        if(!picker.querySelector(`[data-ticket-id="${ticketId}"]`)){
+          const option=document.createElement('a');option.className='ai-ticket-list-option';option.dataset.ticketId=String(ticketId);
+          const main=document.createElement('span');main.className='ai-ticket-list-main';
+          const title=document.createElement('strong');title.textContent=`Ticket #${ticketId} · ${status}`;
+          const description=document.createElement('span');description.textContent=question;main.append(title,description);
+          const meta=document.createElement('span');meta.className='ai-ticket-list-meta';
+          const unread=document.createElement('span');unread.className='ai-unread-count';unread.textContent='1';unread.setAttribute('role','img');unread.setAttribute('aria-label','1 unread update');unread.title='1 unread update';
+          meta.append(unread,document.createTextNode(` ${fullDateLabel} `));
+          option.append(main,meta);
+          option.href=inboxUrl(isAgencyAdmin?{user:userId,ticket:ticketId}:{user:userId,agency:agencyId,ticket:ticketId});
+          picker.prepend(option);
+          const heading=inbox.querySelector('.ai-chat-head-copy p');
+          if(heading)heading.textContent=heading.textContent.replace(/^\d+(?=\s+ticket)/,String(Number((heading.textContent.match(/^\d+/)||[0])[0])+1));
+        }
+      }else if(picker && !isAgencyAdmin && agencyId>0){
+        let agencyOption=picker.querySelector(`[data-agency-id="${agencyId}"]`);
+        if(!agencyOption){
+          agencyOption=document.createElement('a');agencyOption.className='ai-ticket-list-option';agencyOption.dataset.agencyId=String(agencyId);agencyOption.dataset.ticketCount='0';
+          const main=document.createElement('span');main.className='ai-ticket-list-main';
+          const title=document.createElement('strong');title.textContent=String(payload.agency_name||'Agency');
+          const description=document.createElement('span');description.className='ai-agency-latest';main.append(title,description);
+          const meta=document.createElement('span');meta.className='ai-ticket-list-meta';
+          agencyOption.append(main,meta);picker.prepend(agencyOption);
+        }
+        const agencyTicketCount=Number(agencyOption.dataset.ticketCount||0)+1;
+        agencyOption.dataset.ticketCount=String(agencyTicketCount);
+        const heading=inbox.querySelector('.ai-chat-head-copy p');
+        if(heading)heading.textContent=heading.textContent.replace(/^\d+(?=\s+ticket)/,String(Number((heading.textContent.match(/^\d+/)||[0])[0])+1));
+        const description=agencyOption.querySelector('.ai-agency-latest')||agencyOption.querySelector('.ai-ticket-list-main span');
+        if(description)description.textContent=`${agencyTicketCount} ticket${agencyTicketCount===1?'':'s'} · Latest: ${question.slice(0,85)}`;
+        const meta=agencyOption.querySelector('.ai-ticket-list-meta');
+        const priorUnreadCount=Number(meta?.querySelector('.ai-unread-count')?.textContent||0);
+        setUnreadBadge(meta,priorUnreadCount+1,`${priorUnreadCount+1} unread tickets`);
+        if(meta){
+          let dateText=meta.querySelector('[data-agency-date], [data-live-date]');
+          if(!dateText){
+            dateText=document.createElement('span');dateText.dataset.liveDate='true';
+            const caret=meta.querySelector('i');
+            if(caret)meta.insertBefore(dateText,caret);else meta.append(dateText);
+          }
+          dateText.textContent=fullDateLabel;
+        }
+        agencyOption.href=inboxUrl({user:userId,agency:agencyId});
+      }
+    }
+  };
+const channelName=isAgencyAdmin
    ? `agency.${agencyId}.support-requests`
    : 'admin.support-requests';
 
- let subscribed=false,attempts=0,timer=null,refreshing=false,refreshQueued=false;
-
- const renderQrCodes=(root)=>{
-   const Core=window.QRCodeCore;
-   if(typeof Core!=='function')return;
-   root.querySelectorAll('.response-qr-code[data-qr-value]:empty').forEach(container=>{
-     const value=container.dataset.qrValue;
-     try{
-       let qr;
-       for(const level of [Core.CorrectLevel?.M,Core.CorrectLevel?.L]){
-         if(level===undefined)continue;
-         try{const candidate=new Core(0,level);candidate.addData(value);candidate.make();qr=candidate;break;}catch(error){}
-       }
-       if(!qr)return;
-       const size=qr.getModuleCount(),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-       svg.setAttribute('viewBox',`0 0 ${size} ${size}`);svg.setAttribute('width','160');svg.setAttribute('height','160');
-       svg.setAttribute('role','img');svg.setAttribute('aria-label','QR code');
-       const bg=document.createElementNS(svg.namespaceURI,'rect');bg.setAttribute('width',size);bg.setAttribute('height',size);bg.setAttribute('fill','#fff');svg.append(bg);
-       for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(qr.isDark(y,x)){
-         const rect=document.createElementNS(svg.namespaceURI,'rect');rect.setAttribute('x',x);rect.setAttribute('y',y);
-         rect.setAttribute('width','1');rect.setAttribute('height','1');rect.setAttribute('fill','#111');svg.append(rect);
-       }
-       container.append(svg);
-     }catch(error){console.warn('Unable to refresh response QR code.',error);}
-   });
- };
-
- const refreshSelectedConversation=async()=>{
-   if(!selectedTicketId||refreshing){refreshQueued=true;return;}
-   refreshing=true;
-   try{
-     const url=new URL(window.location.href);
-     url.searchParams.set('_conversation_refresh',String(Date.now()));
-     const response=await fetch(url.toString(),{
-       method:'GET',credentials:'same-origin',cache:'no-store',
-       headers:{'Accept':'text/html','X-Requested-With':'XMLHttpRequest'}
-     });
-     if(!response.ok)throw new Error(`Conversation refresh failed (${response.status}).`);
-     const html=await response.text();
-     const parsed=new DOMParser().parseFromString(html,'text/html');
-     const currentMessages=document.querySelector('.ai-messages');
-     const freshMessages=parsed.querySelector('.ai-messages');
-     if(!currentMessages||!freshMessages)throw new Error('Conversation markup was not present in the refreshed page.');
-
-     const wasNearBottom=currentMessages.scrollHeight-currentMessages.scrollTop-currentMessages.clientHeight<100;
-     const previousScrollTop=currentMessages.scrollTop;
-     currentMessages.innerHTML=freshMessages.innerHTML;
-     renderQrCodes(currentMessages);
-     currentMessages.scrollTop=wasNearBottom?currentMessages.scrollHeight:previousScrollTop;
-
-     const currentStatus=document.querySelector('.ai-chat-head-copy p');
-     const freshStatus=parsed.querySelector('.ai-chat-head-copy p');
-     if(currentStatus&&freshStatus)currentStatus.textContent=freshStatus.textContent;
-
-     // A citizen follow-up changes whether the response composer is available.
-     // Refresh the message stream immediately, then reload only when the
-     // server-rendered composer state itself has changed.
-     const currentComposer=document.querySelector('.ai-main > .ai-compose');
-     const freshComposer=parsed.querySelector('.ai-main > .ai-compose');
-     const currentCanReply=!!currentComposer?.querySelector('[data-response-form]');
-     const freshCanReply=!!freshComposer?.querySelector('[data-response-form]');
-     if(currentCanReply!==freshCanReply){
-       window.setTimeout(()=>window.location.reload(),350);
-     }
-   }catch(error){
-     console.warn('KNOWURLOCAL: live conversation refresh failed; using a page refresh fallback.',error);
-     window.location.reload();
-   }finally{
-     refreshing=false;
-     if(refreshQueued){
-       refreshQueued=false;
-       window.setTimeout(refreshSelectedConversation,100);
-     }
-   }
- };
+ let subscribed=false,attempts=0,timer=null;
 
  const handleTicketUpdate=(payload)=>{
    if(!payload)return;
@@ -835,15 +1004,16 @@
    const action=String(payload.action||'updated');
    const userActivity=['created','ticket_created','follow_up_requested','reopened','question_updated','confirmed','citizen_deleted','response_created'];
    if(ticketId===selectedTicketId){
-     if(['follow_up_requested','reopened','question_updated','response_created','updated','confirmed'].includes(action)){
-       refreshSelectedConversation();
-     }else if(action==='citizen_deleted'){
-       window.location.reload();
+     if(['follow_up_requested','reopened','question_updated','response_created','updated','confirmed','citizen_deleted'].includes(action)){
+       // Reconcile only the active conversation. A follow-up or official
+       // response must never navigate away from the open inbox.
+       window.dispatchEvent(new CustomEvent('knowurlocal:conversation-sync'));
      }
      return;
    }
    // Keep other citizen conversations and their unread indicators authoritative.
-   if(userActivity.includes(action))window.location.reload();
+   if(action==='created'||action==='ticket_created')upsertCreatedTicket(payload);
+    else if(userActivity.includes(action))window.location.reload();
  };
 
  const connect=()=>{
@@ -853,7 +1023,7 @@
    const channel=window.Echo.private(channelName);
    channel
      .listen('.support.request.created',payload=>{
-       if(!isAgencyAdmin||Number(payload?.agency_id)===agencyId)window.location.reload();
+       if(!isAgencyAdmin||Number(payload?.agency_id)===agencyId)upsertCreatedTicket(payload);
      })
      .listen('.support.request.updated',handleTicketUpdate)
      .subscribed(()=>{
@@ -971,8 +1141,9 @@
       const response=await fetch(form.action,{method:'POST',headers:{'X-CSRF-TOKEN':form.querySelector('[name=_token]').value,'Accept':'application/json'},body,signal:controller.signal,credentials:'same-origin'});
       let data={};try{data=await response.json()}catch(e){}
       if(!response.ok||data.success!==true)throw Error(data.message||Object.values(data.errors||{}).flat().join(' ')||'Unable to send the response.');
-      if(typeof data.redirect!=='string'||!data.redirect.trim())throw Error('The response was saved, but the server did not provide a return location. Refresh this page to verify the ticket status.');
-      window.location.assign(data.redirect);
+      form.reset();inputStore.innerHTML='';chips.innerHTML='';attachmentCount=0;nextIndex=1;syncEmpty();fit();
+      send.disabled=false;send.classList.remove('is-loading');send.innerHTML='<i class="ph ph-arrow-up" aria-hidden="true"></i>';send.setAttribute('aria-label','Send official response');send.removeAttribute('aria-busy');
+      window.dispatchEvent(new CustomEvent('knowurlocal:conversation-sync'));
     }catch(err){
       textarea.disabled=false;textType.disabled=false;
       showError(err?.name==='AbortError'?'The request is taking longer than expected. Refresh the page to verify whether the response was sent before trying again.':(err.message||'Unable to send the response.'));

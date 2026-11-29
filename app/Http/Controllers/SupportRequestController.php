@@ -460,6 +460,59 @@ if (
  * Historical responses are read-only records. They are never returned
  * as editable response-builder data.
  */
+/**
+ * Return an authoritative, role-scoped conversation snapshot for admin inboxes.
+ * Broadcast payloads are invalidation signals; message data always comes from here.
+ */
+public function conversationSync(Request $request, int $id)
+{
+    $user = $request->user();
+    abort_unless($user && in_array($user->role, ['admin', 'superadmin', 'agency_admin'], true), 403);
+
+    $query = SupportRequest::query()->withTrashed()->whereKey($id);
+    if ($user->role === 'agency_admin') {
+        $agencyId = (int) ($user->agency_id ?? $user->agency?->id ?? 0);
+        abort_unless($agencyId > 0, 403);
+        $query->where('agency_id', $agencyId);
+    }
+    $ticket = $query->firstOrFail();
+
+    $responses = $ticket->responses()
+        ->where('status', '!=', 'draft')
+        ->with(['admin:id,first_name,last_name', 'components' => fn ($q) => $q->orderBy('sort_order')])
+        ->orderBy('id')->get();
+
+    $agencyRoute = $user->role === 'agency_admin';
+    $messages = $responses->map(function ($response) use ($ticket, $agencyRoute) {
+        return [
+            'id' => (int) $response->id,
+            'status' => $response->status,
+            'responded_at' => $response->responded_at?->toISOString(),
+            'follow_up_reason' => $response->follow_up_reason,
+            'admin' => $response->admin ? trim($response->admin->first_name . ' ' . $response->admin->last_name) : null,
+            'components' => $response->components->map(function ($component) use ($ticket, $response, $agencyRoute) {
+                $attachmentUrl = null;
+                if (in_array($component->type, ['image', 'file'], true)) {
+                    $attachmentUrl = $agencyRoute
+                        ? route('agency-admin.tickets.response-attachment', ['ticketId' => $ticket->id, 'responseId' => $response->id, 'componentId' => $component->id])
+                        : route('admin.support.response-attachment', ['supportRequestId' => $ticket->id, 'responseId' => $response->id, 'componentId' => $component->id]);
+                }
+                return ['id' => (int) $component->id, 'type' => $component->type, 'content' => $component->content, 'label' => $component->label, 'attachment_url' => $attachmentUrl];
+            })->values(),
+        ];
+    })->values();
+
+    return response()->json([
+        'success' => true,
+        'ticket_id' => (int) $ticket->id,
+        'status' => $ticket->status,
+        'is_trashed' => $ticket->trashed(),
+        'can_respond' => !$ticket->trashed() && !in_array($ticket->status, ['awaiting_confirmation', 'answered'], true),
+        'updated_at' => $ticket->updated_at?->toISOString(),
+        'messages' => $messages,
+    ])->header('Cache-Control', 'no-store, private');
+}
+
 public function responseHistory(Request $request, int $id)
 {
     $supportRequest = SupportRequest::query()
@@ -965,6 +1018,11 @@ public function userInquiry($id)
     return response()->json([
         'success' => true,
         'inquiry' => $supportRequest,
+        // Return the same canonical Blade card used by the initial page so
+        // newly-created tickets can enter the live inbox without a reload.
+        'card_html' => view('public_user.my-inquiries.components.inquiry-card', [
+            'req' => $supportRequest,
+        ])->render(),
     ]);
 }
 

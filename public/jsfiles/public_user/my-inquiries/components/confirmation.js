@@ -555,20 +555,17 @@ function initializeConfirmation() {
                 data.status ||
                 "needs_follow_up";
 
-            // Reconcile the visible conversation with Laravel's saved state.
-            // The follow-up reason is stored on the response history, so a
-            // status-only DOM update would otherwise hide the actual message
-            // until the citizen manually reloads the page.
-            // Reload the public inquiry page after Laravel confirms the follow-up
-            // was saved. This mirrors the agency-admin refresh behavior and
-            // guarantees the conversation is rendered from persisted data.
-            window.location.reload();
-            return;
-
+            // Reconcile this ticket from Laravel without reloading the page.
+            // The realtime module fetches the authoritative response history,
+            // updates the open conversation, and recalculates its tab state.
             updateStatusLabel(
                 card,
                 card.dataset.status
             );
+
+            window.dispatchEvent(new CustomEvent('inquiry:refresh-requested', {
+                detail: { id: requestId, action: 'follow_up_requested' },
+            }));
 
             /*
             | Tell the filter module that the inquiry moved
