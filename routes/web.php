@@ -558,6 +558,9 @@ Route::middleware(['auth', 'admin.only', 'no.cache'])->group(function () {
     Route::post('/support-requests/inbox-reply', [SupportRequestController::class, 'inboxReply'])
         ->middleware('throttle:30,1')->name('admin.support.inbox-reply');
 
+    Route::post('/support-requests/verify-lifecycle-password', [SupportRequestController::class, 'verifyLifecyclePassword'])
+        ->middleware('throttle:8,1')->name('admin.support.verify-lifecycle-password');
+
     Route::post(
         '/support-requests/forward-response',
         [SupportRequestController::class, 'forwardResponse']
@@ -813,6 +816,8 @@ Route::prefix('agency-admin')
     ->group(function () {
         Route::get('/', [\App\Http\Controllers\AgencyAdminController::class, 'dashboard'])
             ->name('dashboard');
+        Route::get('/dashboard/export', [\App\Http\Controllers\AgencyAdminController::class, 'exportDashboardPdf'])
+            ->name('dashboard.export');
         Route::post('/collaboration', [CollaborationController::class, 'store'])
             ->middleware('throttle:30,1')->name('collaboration.store');
         Route::patch('/collaboration/{task}/status', [CollaborationController::class, 'updateStatus'])
@@ -821,6 +826,8 @@ Route::prefix('agency-admin')
             ->name('collaboration.targets');
         Route::get('/analytics', [\App\Http\Controllers\AgencyAdminController::class, 'analytics'])
             ->name('analytics');
+        Route::get('/analytics/export', [\App\Http\Controllers\AgencyAdminController::class, 'exportAnalyticsPdf'])
+            ->name('analytics.export');
         Route::get('/analytics/data', [\App\Http\Controllers\AgencyAdminController::class, 'analytics'])
             ->name('analytics.data');
         Route::get('/evaluations', [AgencyEvaluationManagementController::class, 'agencyIndex'])

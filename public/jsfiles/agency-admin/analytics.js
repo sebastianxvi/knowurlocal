@@ -132,7 +132,7 @@ const smoothPath = points => {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
         svg.setAttribute('role', 'img');
-        svg.setAttribute('aria-label', 'Daily submitted and answered agency support requests');
+        svg.setAttribute('aria-label', 'Agency support requests submitted and citizen-confirmed resolved');
         svg.classList.add('analytics-trend-svg');
 
         for (let tick = 0; tick <= 4; tick++) {
@@ -158,8 +158,9 @@ const smoothPath = points => {
                 circle.setAttribute('r', pointValue > 0 ? (trend.length > 30 ? 3.5 : 4) : 1.8);
                 circle.setAttribute('class', `trend-point ${css}`);
                 circle.setAttribute('tabindex', '0');
-                circle.setAttribute('aria-label', `${item.label}: ${item[key]} ${key}`);
-                circle.dataset.tip = `${item.label} · ${numberFormat.format(item[key] || 0)} ${key}`;
+                const seriesLabel = key === 'answered' ? 'citizen-confirmed resolutions' : 'requests submitted';
+                circle.setAttribute('aria-label', `${item.label}: ${item[key]} ${seriesLabel}`);
+                circle.dataset.tip = `${item.label} | ${numberFormat.format(item[key] || 0)} ${seriesLabel}`;
                 circle.setAttribute('data-tip', circle.dataset.tip);
                 const title = document.createElementNS(svg.namespaceURI, 'title');
                 title.textContent = circle.dataset.tip;
@@ -181,7 +182,7 @@ const smoothPath = points => {
 
     const updateDescription = (label) => {
         const node = root.querySelector('[data-trend-description]');
-        if (node) node.textContent = `Daily requests submitted and answered during ${label}.`;
+        if (node) node.textContent = `Requests submitted and citizen-confirmed resolutions recorded during ${label}.`;
     };
 
     const loadPeriod = async () => {

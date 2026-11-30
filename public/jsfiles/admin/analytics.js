@@ -148,7 +148,7 @@ const smoothPath = points => {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
         svg.setAttribute('role', 'img');
-        svg.setAttribute('aria-label', 'Daily support requests received and answered');
+        svg.setAttribute('aria-label', 'Daily support requests received and citizen-confirmed resolved');
         svg.classList.add('analytics-trend-svg');
 
         const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
@@ -208,9 +208,10 @@ const smoothPath = points => {
                 circle.setAttribute('r', value > 0 ? '4.5' : '2.2');
                 circle.classList.add('trend-point', cls);
                 circle.setAttribute('tabindex', '0');
-                circle.setAttribute('aria-label', `${day.label}: ${value} ${key}`);
-                circle.addEventListener('mouseenter', () => showTooltip(host, `<strong>${escapeHtml(day.label || day.date)}</strong><span>Requests received <b>${submitted}</b></span><span>Requests answered <b>${answered}</b></span><em>${submitted - answered > 0 ? `${submitted - answered} more came in than were answered.` : submitted - answered < 0 ? `${Math.abs(submitted - answered)} more were answered than came in.` : 'Received and answered were equal.'}</em>`, (cx / width) * 100));
-                circle.addEventListener('focus', () => showTooltip(host, `<strong>${escapeHtml(day.label || day.date)}</strong><span>Requests received <b>${submitted}</b></span><span>Requests answered <b>${answered}</b></span><em>${submitted - answered > 0 ? `${submitted - answered} more came in than were answered.` : submitted - answered < 0 ? `${Math.abs(submitted - answered)} more were answered than came in.` : 'Received and answered were equal.'}</em>`, (cx / width) * 100));
+                const seriesLabel = key === 'answered' ? 'citizen-confirmed resolutions' : 'requests received';
+                circle.setAttribute('aria-label', `${day.label}: ${value} ${seriesLabel}`);
+                circle.addEventListener('mouseenter', () => showTooltip(host, `<strong>${escapeHtml(day.label || day.date)}</strong><span>Requests received <b>${submitted}</b></span><span>Citizen-confirmed resolutions <b>${answered}</b></span><em>${submitted - answered > 0 ? `${submitted - answered} more came in than were resolved.` : submitted - answered < 0 ? `${Math.abs(submitted - answered)} more were resolved than came in.` : 'Requests received and resolutions were equal.'}</em>`, (cx / width) * 100));
+                circle.addEventListener('focus', () => showTooltip(host, `<strong>${escapeHtml(day.label || day.date)}</strong><span>Requests received <b>${submitted}</b></span><span>Citizen-confirmed resolutions <b>${answered}</b></span><em>${submitted - answered > 0 ? `${submitted - answered} more came in than were resolved.` : submitted - answered < 0 ? `${Math.abs(submitted - answered)} more were resolved than came in.` : 'Requests received and resolutions were equal.'}</em>`, (cx / width) * 100));
                 circle.addEventListener('mouseleave', () => hideTooltip(host));
                 circle.addEventListener('blur', () => hideTooltip(host));
                 group.append(circle);
@@ -279,7 +280,7 @@ const smoothPath = points => {
             { key:'pending', label:'Pending', className:'pending' },
             { key:'awaiting_confirmation', label:'Waiting for confirmation', className:'confirmation' },
             { key:'needs_follow_up', label:'Needs follow-up', className:'followup' },
-            { key:'answered', label:'Answered', className:'answered' },
+            { key:'answered', label:'Citizen-confirmed resolved', className:'answered' },
         ].map(item => ({ ...item, value:Number(status[item.key] || 0) }));
         entries.forEach(item => setMetric(`status_${item.key}`, item.value));
         root.querySelectorAll('[data-status]').forEach(node => { node.textContent = numberFormat.format(Number(status[node.dataset.status] || 0)); });
@@ -393,7 +394,7 @@ const smoothPath = points => {
 
     const setTrendLabels = payload => {
         const label = payload.period_label || (currentPeriod === 'month' ? currentMonth : currentPeriod === '30d' ? '30 days' : '7 days');
-        const description = root.querySelector('[data-trend-description]'); if (description) description.textContent = `Daily requests submitted and answered during ${label}.`;
+        const description = root.querySelector('[data-trend-description]'); if (description) description.textContent = `Requests submitted and citizen-confirmed resolutions recorded during ${label}.`;
     };
 
     const applyPayload = payload => {
@@ -413,7 +414,7 @@ const smoothPath = points => {
         setMetric('fallback_rate', `${m.fallback_rate ?? 0}%`);
         setMetric('evaluation_period_average', m.evaluation_period_average === null || m.evaluation_period_average === undefined ? '—' : `${Number(m.evaluation_period_average).toFixed(1)} / 5`);
         setMetric('evaluation_period_response_rate', `${m.evaluation_period_response_rate ?? 0}%`);
-        setNote('response_rate', `${numberFormat.format(m.answered_inquiries || 0)} of ${numberFormat.format(m.total_inquiries || 0)} requests are answered`);
+        setNote('response_rate', `${numberFormat.format(m.answered_inquiries || 0)} of ${numberFormat.format(m.total_inquiries || 0)} requests are citizen-confirmed resolved`);
         setNote('faq_answer_rate', `${numberFormat.format(m.faq_answered || 0)} questions answered from saved FAQs`);
         setNote('fallback_rate', `${numberFormat.format(m.fallback_questions || 0)} questions without a matching FAQ`);
         setNote('complete_agencies', `of ${numberFormat.format(m.total_agencies || 0)} active agencies`);

@@ -166,3 +166,9 @@
 .analytics-rating-trend-line { fill: none; stroke: #e6a23c; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .analytics-rating-trend-point { fill: #fff; stroke: #e6a23c; stroke-width: 2.5; outline: none; }
 .analytics-rating-trend-point:focus { stroke: #315fce; stroke-width: 4; }
+
+/* Keep open export menus above animated analytics cards and panels. */
+.analytics-header { position:relative; z-index:1; }
+.analytics-header:has(.analytics-export-menu[open]) { z-index:100; }
+.analytics-export-menu[open] { z-index:101; }
+.analytics-export-dropdown { z-index:102; }

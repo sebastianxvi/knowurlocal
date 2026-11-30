@@ -3,7 +3,7 @@
 @section('page-title', 'Agency Analytics')
 @section('page-subtitle', 'Understand service demand and the requests your agency handles')
 @push('styles')
-<link rel="stylesheet" href="{{ asset('cssfiles/admin/analytics.18b7d18f4406.css') }}">
+<link rel="stylesheet" href="{{ asset('cssfiles/admin/analytics.1bf36762c2fe.css') }}">
 <link rel="stylesheet" href="{{ asset('cssfiles/agency-admin/analytics.dfe2d9192077.css') }}">
 @endpush
 @section('content')
@@ -30,7 +30,7 @@
                     <i class="ph-light ph-export" aria-hidden="true"></i><span>Export</span><i class="ph-light ph-caret-down export-caret" aria-hidden="true"></i>
                 </summary>
                 <div class="analytics-export-dropdown">
-                    <a href="#" onclick="window.print(); return false;"><i class="ph-light ph-file-pdf" aria-hidden="true"></i><span><strong>Analytics report</strong><small>Print or save this agency report</small></span></a>
+                    <a href="{{ route('agency-admin.analytics.export', ['period' => $period, 'month' => $selectedMonth]) }}" target="_blank" rel="noopener"><i class="ph-light ph-file-pdf" aria-hidden="true"></i><span><strong>Analytics report</strong><small>{{ $periodLabel }} selected period</small></span></a>
                 </div>
             </details>
         </div>
@@ -45,7 +45,7 @@
 
     <section class="analytics-panel analytics-trend-panel">
         <div class="analytics-panel-head">
-            <div><span class="analytics-eyebrow">Citizen demand</span><h3>How many requests are coming in?</h3><p data-trend-description>Requests submitted and answered during {{ $periodLabel }}. {{ $period === 'all' ? 'All-time activity is grouped by month.' : 'The chart shows daily activity.' }}</p></div>
+            <div><span class="analytics-eyebrow">Citizen demand</span><h3>How many requests are coming in?</h3><p data-trend-description>Requests submitted and citizen-confirmed resolutions during {{ $periodLabel }}. {{ $period === 'all' ? 'All-time activity is grouped by month.' : 'The chart shows daily activity.' }}</p></div>
             <div class="analytics-period-controls">
                 <div class="analytics-range-tabs" role="tablist" aria-label="Trend period">
                     <button type="button" class="analytics-range-tab {{ $period === '7d' ? 'is-active' : '' }}" data-analytics-period="7d" role="tab" aria-selected="{{ $period === '7d' ? 'true' : 'false' }}">7 days</button>
@@ -62,10 +62,10 @@
                     @endfor
                 </select></label>
             </div>
-            <div class="analytics-period-total" data-tooltip="Requests answered during the selected period."><strong data-metric="period_answered">{{ number_format(collect($trend)->sum('answered')) }}</strong><span>answered during period</span></div>
+            <div class="analytics-period-total" data-tooltip="Requests that citizens confirmed as resolved during the selected period."><strong data-metric="period_answered">{{ number_format(collect($trend)->sum('answered')) }}</strong><span>confirmed resolved during period</span></div>
         </div>
         <div class="analytics-line-chart" data-trend-chart aria-label="Agency support request trend chart"></div>
-        <div class="analytics-chart-footer"><div class="analytics-legend"><span><i class="legend-dot submitted"></i> Submitted</span><span><i class="legend-dot answered"></i> Answered</span></div><span class="analytics-chart-hint" data-trend-hint><i class="ph-light ph-cursor-click" aria-hidden="true"></i> {{ $period === "all" ? "Hover a point to see the monthly count" : "Hover a point to see the daily count" }}</span></div>
+        <div class="analytics-chart-footer"><div class="analytics-legend"><span><i class="legend-dot submitted"></i> Submitted</span><span><i class="legend-dot answered"></i> Citizen-confirmed resolved</span></div><span class="analytics-chart-hint" data-trend-hint><i class="ph-light ph-cursor-click" aria-hidden="true"></i> {{ $period === "all" ? "Hover a point to see the monthly count" : "Hover a point to see the daily count" }}</span></div>
         <p class="analytics-scope-note">The selected period updates request activity and citizen satisfaction. The top summary cards show all-time or current agency totals.</p>
     </section>
 

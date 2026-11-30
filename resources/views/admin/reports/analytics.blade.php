@@ -1,11 +1,17 @@
-<!DOCTYPE html><html lang="en"><head>
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/knowurlocal-kyl-logo.svg') }}?v=3" sizes="any">
-    <link rel="alternate icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=3">
-<meta charset="UTF-8"><title>KNOWURLOCAL Analytics Report</title>@include('admin.reports._styles')</head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>KNOWURLOCAL Analytics Report</title>
+    @include('admin.reports._styles')
+</head>
+<body>
 @php($reportTitle = 'Analytics Report')
-@include('admin.reports._header', ['reportMeta' => 'Period: ' . $periodLabel . ' · Generated on ' . now()->format('F d, Y \a\t h:i A')])
+@php($reportScope = 'SYSTEM ADMINISTRATION')
+@include('admin.reports._header', ['reportMeta' => 'Period: ' . $periodLabel . ' | Generated ' . now()->format('F d, Y h:i A')])
 <main class="report-shell">
-@include('admin.reports._analytics-content')
-@include('admin.reports._footer')
+    @include('admin.reports._analytics-content')
+    @include('admin.reports._footer')
 </main>
-</body></html>
+</body>
+</html>

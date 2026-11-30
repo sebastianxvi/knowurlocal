@@ -1,16 +1,28 @@
 <div class="report-intro">
-    <strong>Reading this report:</strong> The selected period is <strong>{{ $periodLabel }}</strong>. Use the support section for workload, citizen satisfaction for published evaluation ratings, the chatbot section for answer coverage, and the information section for content quality.
+    <strong>Reporting window:</strong> {{ $periodLabel }}. Request activity and published evaluation ratings follow this period. Current queue counts are a snapshot at generation time. Chatbot, FAQ, and feedback totals are all-time unless a section says otherwise.
 </div>
 
 <section class="section">
-    <div class="section-kicker">Support workload</div>
-    <h2 class="section-title">How requests are moving</h2>
-    <p class="section-subtitle">A current view of citizen requests and how quickly official answers are being delivered.</p>
+    <div class="section-kicker">Executive summary</div>
+    <h2 class="section-title">System activity during {{ $periodLabel }}</h2>
     <table class="metric-table"><tr>
-        <td class="metric-cell metric-cell-blue"><div class="metric-label">All requests</div><div class="metric-value blue">{{ number_format($totalInquiries) }}</div><div class="metric-note">Support requests currently recorded</div></td>
-        <td class="metric-cell metric-cell-amber"><div class="metric-label">Need action</div><div class="metric-value amber">{{ number_format($openInquiries) }}</div><div class="metric-note">Pending, awaiting confirmation, or follow-up</div></td>
-        <td class="metric-cell metric-cell-green"><div class="metric-label">Answered</div><div class="metric-value green">{{ number_format($answeredInquiries) }}</div><div class="metric-note">{{ $responseRate }}% of recorded requests are answered</div></td>
-        <td class="metric-cell metric-cell-blue"><div class="metric-label">Average response time</div><div class="metric-value blue">{{ $averageResponseTime ?? '—' }}</div><div class="metric-note">From request received to official answer</div></td>
+        <td class="metric-cell metric-cell-blue"><div class="metric-label">Requests received</div><div class="metric-value blue">{{ number_format($trendSubmitted) }}</div><div class="metric-note">Submitted during the selected period</div></td>
+        <td class="metric-cell metric-cell-green"><div class="metric-label">Citizen-confirmed resolutions</div><div class="metric-value green">{{ number_format($trendAnswered) }}</div><div class="metric-note">Confirmed during the selected period</div></td>
+        <td class="metric-cell metric-cell-amber"><div class="metric-label">Current open workload</div><div class="metric-value amber">{{ number_format($openInquiries) }}</div><div class="metric-note">Awaiting response, follow-up, or confirmation</div></td>
+        <td class="metric-cell metric-cell-purple"><div class="metric-label">First-reply coverage</div><div class="metric-value purple">{{ $firstResponseCoverage }}%</div><div class="metric-note">{{ number_format($firstResponseSampleSize) }} of {{ number_format($trendSubmitted) }} requests received a reply</div></td>
+    </tr></table>
+    <div class="callout">First-reply timing uses the first response actually sent to a citizen. It covers requests created during {{ $periodLabel }} that have a recorded first reply; coverage is {{ $firstResponseCoverage }}%.</div>
+</section>
+
+<section class="section">
+    <div class="section-kicker">Support workload</div>
+    <h2 class="section-title">Current system-wide queue</h2>
+    <p class="section-subtitle">Ticket totals and statuses are current snapshots. The first-reply average below covers requests created during the selected reporting period.</p>
+    <table class="metric-table"><tr>
+        <td class="metric-cell metric-cell-blue"><div class="metric-label">All requests</div><div class="metric-value blue">{{ number_format($totalInquiries) }}</div><div class="metric-note">Active, non-deleted requests</div></td>
+        <td class="metric-cell metric-cell-amber"><div class="metric-label">Not yet resolved</div><div class="metric-value amber">{{ number_format($openInquiries) }}</div><div class="metric-note">Pending, awaiting confirmation, or follow-up</div></td>
+        <td class="metric-cell metric-cell-green"><div class="metric-label">Citizen-confirmed resolved</div><div class="metric-value green">{{ number_format($answeredInquiries) }}</div><div class="metric-note">{{ $responseRate }}% of active requests</div></td>
+        <td class="metric-cell metric-cell-purple"><div class="metric-label">Average first official reply</div><div class="metric-value purple">{{ $averageResponseTime ?? 'Not available' }}</div><div class="metric-note">{{ number_format($firstResponseSampleSize) }} requests created during the selected period with a reply</div></td>
     </tr></table>
     <table class="status-row">
         <tr><td>Citizens who opened their answer</td><td class="green">{{ number_format($seenAnswers) }}</td></tr>
@@ -21,9 +33,9 @@
 <section class="section">
     <div class="section-kicker">Request activity</div>
     <h2 class="section-title">What happened during {{ $periodLabel }}?</h2>
-    <p class="section-subtitle">The table compares requests received with official answers recorded on each day. Answers may exceed new requests when administrators are clearing an earlier backlog.</p>
+    <p class="section-subtitle">Requests are grouped by submission date; resolutions are grouped by the date a citizen confirmed completion. Resolutions may exceed new requests when earlier work is completed.</p>
     <table class="report-table">
-        <thead><tr><th>Date</th><th>Day</th><th class="number">Requests received</th><th class="number">Answers sent</th></tr></thead>
+        <thead><tr><th>Date</th><th>Period</th><th class="number">Requests received</th><th class="number">Citizen-confirmed resolutions</th></tr></thead>
         <tbody>
         @forelse($inquiryTrend as $day)
             <tr>
@@ -37,7 +49,7 @@
         @endforelse
         </tbody>
     </table>
-    <div class="callout"><strong>{{ number_format($trendSubmitted) }} requests received</strong> and <strong>{{ number_format($trendAnswered) }} answers sent</strong> during the selected period.</div>
+    <div class="callout"><strong>{{ number_format($trendSubmitted) }} requests received</strong> and <strong>{{ number_format($trendAnswered) }} citizen-confirmed resolutions</strong> were recorded during the selected period.</div>
 </section>
 
 <section class="section">
@@ -48,14 +60,14 @@
         <tr><td>Waiting for an administrator response</td><td class="amber">{{ number_format($pendingInquiries) }}</td></tr>
         <tr><td>Answer sent, waiting for citizen confirmation</td><td class="purple">{{ number_format($awaitingConfirmation) }}</td></tr>
         <tr><td>Citizen requested additional help</td><td class="blue">{{ number_format($needsFollowUp) }}</td></tr>
-        <tr><td>Completed with an answer</td><td class="green">{{ number_format($answeredInquiries) }}</td></tr>
+        <tr><td>Citizen-confirmed resolved</td><td class="green">{{ number_format($answeredInquiries) }}</td></tr>
     </table>
 </section>
 
 <section class="section">
     <div class="section-kicker">Citizen demand</div>
     <h2 class="section-title">Which agencies receive the most requests?</h2>
-    <p class="section-subtitle">This shows where citizens are asking for help most often. A higher number means more demand, not better or worse agency performance.</p>
+    <p class="section-subtitle">Request totals for {{ $periodLabel }}. A higher number means more demand, not better or worse agency performance.</p>
     @if($topSupportAgencies->isNotEmpty())
         @php($maxAgencyRequests = max(1, (int) $topSupportAgencies->max('request_count')))
         <table class="bar-table">
@@ -118,7 +130,7 @@
 <section class="section">
     <div class="section-kicker">Chatbot & FAQ health</div>
     <h2 class="section-title">Is the chatbot finding useful answers?</h2>
-    <p class="section-subtitle">These figures show how often the chatbot can answer from the published FAQ knowledge base and where information may be missing.</p>
+    <p class="section-subtitle">All-time figures show how often the chatbot can answer from the published FAQ knowledge base and where information may be missing.</p>
     <table class="metric-table"><tr>
         <td class="metric-cell metric-cell-purple"><div class="metric-label">Chatbot questions</div><div class="metric-value purple">{{ number_format($totalChatbotInteractions) }}</div><div class="metric-note">Total conversations recorded</div></td>
         <td class="metric-cell metric-cell-green"><div class="metric-label">Answered from FAQs</div><div class="metric-value green">{{ $faqAnswerRate }}%</div><div class="metric-note">{{ number_format($faqAnswered) }} questions were answered using an FAQ</div></td>
@@ -166,7 +178,7 @@
 <section class="section">
     <div class="section-kicker">Citizen feedback</div>
     <h2 class="section-title">Which FAQ answers may need improvement?</h2>
-    <p class="section-subtitle">Feedback is summarized per FAQ so repeated ratings help identify answers to review rather than creating duplicate work items.</p>
+    <p class="section-subtitle">All-time feedback is summarized per FAQ so repeated ratings help identify answers to review rather than creating duplicate work items.</p>
     <table class="metric-table"><tr>
         <td class="metric-cell metric-cell-amber"><div class="metric-label">FAQs to review</div><div class="metric-value amber">{{ number_format($faqFeedbackNeedsReview) }}</div><div class="metric-note">Enough ratings received and negative ratings outweigh positive ratings</div></td>
         <td class="metric-cell metric-cell-green"><div class="metric-label">Helpful ratings</div><div class="metric-value green">{{ number_format($faqFeedbackHelpful) }}</div><div class="metric-note">Citizens marked answers helpful</div></td>

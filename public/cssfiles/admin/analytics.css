@@ -118,3 +118,9 @@
 
 .analytics-scope-note{margin:8px 0 0;color:#98a3b4;font-size:8px;line-height:1.5}
 @media print{.analytics-scope-note{color:#687589}}
+
+/* Keep open export menus above animated analytics cards and panels. */
+.analytics-header { position:relative; z-index:1; }
+.analytics-header:has(.analytics-export-menu[open]) { z-index:100; }
+.analytics-export-menu[open] { z-index:101; }
+.analytics-export-dropdown { z-index:102; }

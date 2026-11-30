@@ -445,6 +445,8 @@
         window.__FLASH_SUCCESS__ = @json(session('success'));
     </script>
 
+    <script src="{{ asset('jsfiles/admin/admin-password-confirmation.js') }}?v={{ filemtime(public_path('jsfiles/admin/admin-password-confirmation.js')) }}"></script>
+
     <script
         type="module"
         src="{{ asset('jsfiles/admin/support-requests/index.js') }}?v={{ file_exists(public_path('jsfiles/admin/support-requests/index.js')) ? filemtime(public_path('jsfiles/admin/support-requests/index.js')) : time() }}"

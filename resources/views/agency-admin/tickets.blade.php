@@ -573,7 +573,7 @@
                 @endforeach
                 </div></article>
                 @if($response->follow_up_reason)
-                    <article class="ai-follow-up" aria-label="Citizen follow-up for ticket #{{ $selectedTicket->id }}">
+                    <article class="ai-follow-up" data-live-followup-response-id="{{ (int) $response->id }}" aria-label="Citizen follow-up for ticket #{{ $selectedTicket->id }}">
                         <div class="ai-follow-up-bubble">
                             <div class="ai-follow-up-label">Citizen follow-up · {{ $response->responded_at?->format('M j, Y · g:i A') ?? $response->updated_at?->format('M j, Y · g:i A') }}</div>
                             {{ $response->follow_up_reason }}

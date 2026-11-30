@@ -6,11 +6,13 @@ use App\Models\Agency;
 use App\Models\SupportRequest;
 use App\Models\UserNotification;
 use App\Models\UserLog;
+use App\Models\User;
 use App\Services\FaqSimilarityService;
 use App\Services\AuditLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 use App\Services\SupportRequestResponseService;
@@ -73,6 +75,9 @@ public function index(Request $request)
         $selectedTickets = $selectedAgencyGroup?->tickets ?? collect();
         $selectedTicket = $ticketFromList && $selectedTickets->contains('id', $ticketFromList->id) ? $ticketFromList : null;
         $agency = $selectedAgencyGroup?->agency;
+        $systemAdminReplyBlocked = $selectedTicket
+            && in_array(auth()->user()?->role, ['admin', 'superadmin'], true)
+            && $this->agencyHasActiveAdministrator((int) $selectedTicket->agency_id);
 
         // Resolve the selected agency's profile image using the same storage
         // precedence as the agency profile and public map: agency-local first,
@@ -99,7 +104,7 @@ public function index(Request $request)
 
         $selectedTicket?->load(['responses.admin','responses.components']);
         $agencies = Agency::orderBy('agency_name')->get();
-        return view('admin.support-requests.inbox', compact('tickets','conversations','selectedUser','selectedUserId','selectedTickets','selectedTicket','selectedAgencies','selectedAgencyId','agency','agencyImageUrl','search'));
+        return view('admin.support-requests.inbox', compact('tickets','conversations','selectedUser','selectedUserId','selectedTickets','selectedTicket','selectedAgencies','selectedAgencyId','agency','agencyImageUrl','search','systemAdminReplyBlocked'));
     }
 
     /** Admin/superadmin official response using the same component-based response lifecycle as the agency inbox. */
@@ -108,6 +113,7 @@ public function index(Request $request)
         $validated = $request->validate(['request_id'=>['required','integer'], 'components'=>['required','array','min:1','max:10'], 'components.*.type'=>['required','in:text,image,file,link,qr_code'], 'components.*.content'=>['nullable','string','max:5000'], 'components.*.label'=>['nullable','string','max:255'], 'components.*.file'=>['nullable','file','max:5120','mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx']]);
         $ticket = SupportRequest::query()->whereNull('deleted_at')->findOrFail($validated['request_id']);
         abort_unless(in_array(auth()->user()->role, ['admin','superadmin'], true), 403);
+        $this->ensureSystemAdminMayRespond($ticket);
         abort_unless(!in_array($ticket->status, ['awaiting_confirmation','answered'], true), 409, 'This ticket is awaiting the citizen’s confirmation or has already been resolved.');
         $components=[]; foreach($validated['components'] as $c) { $type=$c['type']; if($type==='text' && trim((string)($c['content']??''))==='') return response()->json(['message'=>'Text responses cannot be empty.'],422); if(in_array($type,['link','qr_code'],true)) { $url=(string)($c['content']??''); if(!filter_var($url,FILTER_VALIDATE_URL)||!in_array(strtolower(parse_url($url,PHP_URL_SCHEME)??''),['http','https'],true)) return response()->json(['message'=>'Links and QR codes must use a valid HTTP or HTTPS URL.'],422); } if(in_array($type,['image','file'],true)&&empty($c['file'])) return response()->json(['message'=>ucfirst($type).' components require a file.'],422); $components[]=['type'=>$type,'content'=>$c['content']??null,'label'=>$c['label']??null,'file'=>$c['file']??null]; }
         $response=$responseService->createAndForward($ticket,(int)auth()->id(),(int)$ticket->agency_id,$components);
@@ -151,6 +157,12 @@ public function index(Request $request)
             SupportRequest::findOrFail(
                 $validated['request_id']
             );
+
+        abort_unless(
+            auth()->check() && in_array(auth()->user()->role, ['admin', 'superadmin'], true),
+            403
+        );
+        $this->ensureSystemAdminMayRespond($support, (int) $validated['agency_id']);
 
             $imagePath = null;
 
@@ -283,6 +295,11 @@ public function forwardResponse(
      */
     $supportRequest = SupportRequest::findOrFail(
         $validated['request_id']
+    );
+
+    $this->ensureSystemAdminMayRespond(
+        $supportRequest,
+        (int) $validated['agency_id']
     );
 
     /*
@@ -507,7 +524,9 @@ public function conversationSync(Request $request, int $id)
         'ticket_id' => (int) $ticket->id,
         'status' => $ticket->status,
         'is_trashed' => $ticket->trashed(),
-        'can_respond' => !$ticket->trashed() && !in_array($ticket->status, ['awaiting_confirmation', 'answered'], true),
+        'can_respond' => !$ticket->trashed()
+            && !in_array($ticket->status, ['awaiting_confirmation', 'answered'], true)
+            && ($user->role === 'agency_admin' || !$this->agencyHasActiveAdministrator((int) $ticket->agency_id)),
         'updated_at' => $ticket->updated_at?->toISOString(),
         'messages' => $messages,
     ])->header('Cache-Control', 'no-store, private');
@@ -1701,6 +1720,8 @@ public function update(
      */
     $support = SupportRequest::findOrFail($id);
 
+    $this->ensureSystemAdminMayRespond($support);
+
     /*
      * Preserve the existing image path before changing
      * the Support Request.
@@ -1839,13 +1860,29 @@ public function update(
      * System Admins and Superadmins may move active tickets to trash.
      * Only a Superadmin may restore or permanently delete a trashed ticket.
      */
-    public function destroy(Request $request, $id)
+    public function verifyLifecyclePassword(Request $request)
     {
-        $request->validate([
-            'reason' => ['required', 'string', 'min:3', 'max:1000'],
+        abort_unless(
+            auth()->check()
+                && in_array((string) $request->user()->role, ['admin', 'superadmin'], true),
+            403
+        );
+
+        $validated = $request->validate([
+            'password' => ['required', 'string', 'max:255'],
         ]);
 
-        $reason = trim($request->input('reason'));
+        if (!Hash::check((string) $validated['password'], (string) $request->user()->password)) {
+            return response()->json([
+                'message' => 'The administrator password is incorrect.',
+            ], 422);
+        }
+
+        return response()->json(['verified' => true]);
+    }
+
+    public function destroy(Request $request, $id)
+    {
         /*
          * Defense-in-depth authorization.
          *
@@ -1858,6 +1895,16 @@ public function update(
             in_array(auth()->user()->role, ['admin', 'superadmin'], true),
             403
         );
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:1000'],
+            'current_password' => ['required', 'string', 'max:255'],
+        ]);
+        $reason = trim($validated['reason']);
+
+        if (!$this->lifecyclePasswordIsValid($request)) {
+            return back()->with('error', 'Administrator password is incorrect. No changes were made.');
+        }
 
 
         /*
@@ -1960,7 +2007,7 @@ public function update(
      *
      * Only Superadmins may restore a Support Request.
      */
-    public function restore($id)
+    public function restore(Request $request, $id)
     {
         /*
          * Defense-in-depth authorization.
@@ -1970,6 +2017,13 @@ public function update(
             auth()->user()->role === 'superadmin',
             403
         );
+
+        $request->validate([
+            'current_password' => ['required', 'string', 'max:255'],
+        ]);
+        if (!$this->lifecyclePasswordIsValid($request)) {
+            return back()->with('error', 'Administrator password is incorrect. No changes were made.');
+        }
 
 
         /*
@@ -2054,7 +2108,7 @@ public function update(
      *
      * Only Superadmins may perform this operation.
      */
-    public function forceDestroy($id)
+    public function forceDestroy(Request $request, $id)
     {
         /*
          * Defense-in-depth authorization.
@@ -2064,6 +2118,13 @@ public function update(
             auth()->user()->role === 'superadmin',
             403
         );
+
+        $request->validate([
+            'current_password' => ['required', 'string', 'max:255'],
+        ]);
+        if (!$this->lifecyclePasswordIsValid($request)) {
+            return back()->with('error', 'Administrator password is incorrect. No changes were made.');
+        }
 
 
         /*
@@ -2465,6 +2526,57 @@ public function update(
             'updated_at' => $support->updated_at?->toDateTimeString(),
             'official_response' => $responseSnapshot,
         ];
+    }
+
+    /**
+     * A central administrator may respond only while the ticket's agency
+     * has no active Agency Admin. Agency Admin accounts that are deactivated
+     * do not reserve response ownership.
+     */
+    private function agencyHasActiveAdministrator(?int $agencyId): bool
+    {
+        if (!$agencyId) {
+            return false;
+        }
+
+        return User::query()
+            ->where('agency_id', $agencyId)
+            ->where('role', 'agency_admin')
+            ->where('status', 'active')
+            ->exists();
+    }
+
+    /** Enforce response ownership on every central-admin reply endpoint. */
+    private function ensureSystemAdminMayRespond(
+        SupportRequest $ticket,
+        ?int $targetAgencyId = null
+    ): void {
+        $user = auth()->user();
+        abort_unless($user && in_array($user->role, ['admin', 'superadmin'], true), 403);
+
+        $hasAssignedAgencyAdmin = $this->agencyHasActiveAdministrator(
+            $ticket->agency_id ? (int) $ticket->agency_id : null
+        ) || $this->agencyHasActiveAdministrator($targetAgencyId);
+
+        abort_unless(
+            !$hasAssignedAgencyAdmin,
+            403,
+            'This agency has an active Agency Admin. Respond to this ticket from the Agency Admin module.'
+        );
+    }
+
+    /** Recheck the administrator password on the actual lifecycle mutation. */
+    private function lifecyclePasswordIsValid(Request $request): bool
+    {
+        $actor = $request->user();
+
+        return $actor
+            && in_array((string) $actor->role, ['admin', 'superadmin'], true)
+            && $request->filled('current_password')
+            && Hash::check(
+                (string) $request->input('current_password'),
+                (string) $actor->password
+            );
     }
 
 

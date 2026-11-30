@@ -724,7 +724,32 @@ function confirmLifecycleAction(button) {
             }
 
             reasonInput.value = String(reason || "").trim();
-            form.submit();
+
+            const actionDescription = button.classList.contains("delete-btn")
+                ? "move"
+                : button.classList.contains("restore-btn")
+                    ? "restore"
+                    : "permanently delete";
+
+            if (typeof window.requestAdminPasswordForForm !== "function") {
+                window.showAlertModal({
+                    title: "Security verification unavailable",
+                    text: "Please refresh the page and try again. The ticket action was not submitted.",
+                    variant: "danger",
+                    confirmText: "OK",
+                    showCancel: false
+                });
+                return;
+            }
+
+            window.requestAdminPasswordForForm({
+                form,
+                verificationUrl: form.dataset.verificationUrl,
+                actionDescription,
+                subject: button.classList.contains("delete-btn")
+                    ? `support request #${form.dataset.ticketId || ""} to trash`
+                    : `support request #${form.dataset.ticketId || ""}`
+            });
         },
     });
 }

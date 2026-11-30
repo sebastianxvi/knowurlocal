@@ -1,4 +1,4 @@
 <footer class="report-footer">
-    <strong>KNOWURLOCAL</strong> · {{ $reportTitle }}<br>
-    Prepared from the administrative system snapshot available when this report was generated.
+    <strong>KNOWURLOCAL | {{ $reportTitle }}</strong><br>
+    {{ $reportFooterText ?? 'Prepared from administrative records available when this report was generated.' }}
 </footer>

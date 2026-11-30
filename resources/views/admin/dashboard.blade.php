@@ -7,7 +7,7 @@
 @section('content')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('cssfiles/admin/dashboard.918a184166bd.css') }}">
+<link rel="stylesheet" href="{{ asset('cssfiles/admin/dashboard.b7cfd0a0d301.css') }}">
 @endpush
 
 @php

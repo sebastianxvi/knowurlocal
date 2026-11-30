@@ -3,7 +3,7 @@
 @section('page-title', 'Agency Dashboard')
 @section('page-subtitle', 'Support performance, common citizen questions, and shared work')
 @push('styles')
-<link rel="stylesheet" href="{{ asset('cssfiles/admin/dashboard.918a184166bd.css') }}">
+<link rel="stylesheet" href="{{ asset('cssfiles/admin/dashboard.b7cfd0a0d301.css') }}">
 <style>
 
 .aw-stat,.aw-card{position:relative;overflow:visible;transition:border-color .16s,box-shadow .16s}
@@ -95,7 +95,7 @@
                 <i class="ph-light ph-caret-down export-caret" aria-hidden="true"></i>
             </summary>
             <div class="admin-export-dropdown">
-                <a href="#" onclick="window.print(); return false;">
+                <a href="{{ route('agency-admin.dashboard.export') }}" target="_blank" rel="noopener">
                     <i class="ph-light ph-file-pdf" aria-hidden="true"></i>
                     <span><strong>Dashboard summary</strong><small>Save this agency snapshot as PDF</small></span>
                 </a>

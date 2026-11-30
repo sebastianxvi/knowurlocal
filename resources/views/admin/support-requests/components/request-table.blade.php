@@ -333,6 +333,8 @@
                                                         $request->id
                                                     ) }}"
                                                     class="support-lifecycle-form"
+                                                    data-ticket-id="{{ (int) $request->id }}"
+                                                    data-verification-url="{{ route('admin.support.verify-lifecycle-password') }}"
                                                 >
 
                                                     @csrf
@@ -419,6 +421,8 @@
                                                 $request->id
                                             ) }}"
                                             class="support-lifecycle-form"
+                                            data-ticket-id="{{ (int) $request->id }}"
+                                            data-verification-url="{{ route('admin.support.verify-lifecycle-password') }}"
                                         >
 
                                             @csrf
@@ -476,6 +480,8 @@
                                                         $request->id
                                                     ) }}"
                                                     class="support-lifecycle-form"
+                                                    data-ticket-id="{{ (int) $request->id }}"
+                                                    data-verification-url="{{ route('admin.support.verify-lifecycle-password') }}"
                                                 >
 
                                                     @csrf

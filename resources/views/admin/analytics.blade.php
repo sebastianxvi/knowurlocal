@@ -6,7 +6,7 @@
 @section('admin-page', 'analytics')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('cssfiles/admin/analytics.18b7d18f4406.css') }}">
+<link rel="stylesheet" href="{{ asset('cssfiles/admin/analytics.1bf36762c2fe.css') }}">
 @endpush
 
 @section('content')
@@ -63,13 +63,13 @@
             <div class="analytics-kpi-icon"><i class="ph-light ph-hourglass-medium"></i></div>
             <div><span>Needs attention</span><strong data-metric="open_inquiries">{{ number_format($openInquiries) }}</strong><small>Not finished yet</small></div>
         </article>
-        <article class="analytics-kpi is-good" data-tooltip="The share of support requests that have reached the completed &quot;Answered&quot; status.">
+        <article class="analytics-kpi is-good" data-tooltip="The share of active support requests that citizens have confirmed as resolved.">
             <div class="analytics-kpi-icon"><i class="ph-light ph-check-circle"></i></div>
-            <div><span>Answered</span><strong data-metric="response_rate">{{ $responseRate }}%</strong><small data-metric-note="response_rate">{{ number_format($answeredInquiries) }} of {{ number_format($totalInquiries) }}</small></div>
+            <div><span>Resolution share</span><strong data-metric="response_rate">{{ $responseRate }}%</strong><small data-metric-note="response_rate">{{ number_format($answeredInquiries) }} of {{ number_format($totalInquiries) }}</small></div>
         </article>
-        <article class="analytics-kpi" data-tooltip="The average time from a citizen submitting a request to an official answer being recorded.">
+        <article class="analytics-kpi" data-tooltip="Average time from a request being submitted to the first official reply being sent. This only includes requests created during the selected period that received a reply.">
             <div class="analytics-kpi-icon"><i class="ph-light ph-timer"></i></div>
-            <div><span>Average response time</span><strong data-metric="average_response_time">{{ $averageResponseTime ?? '—' }}</strong><small>From request received to answer sent</small></div>
+            <div><span>Average first reply</span><strong data-metric="average_response_time">{{ $averageResponseTime ?? '—' }}</strong><small>From request received to first official reply, for selected-period requests with a reply</small></div>
         </article>
     </section>
 
@@ -78,7 +78,7 @@
             <div>
                 <span class="analytics-eyebrow">Citizen demand</span>
                 <h3>How many requests are coming in?</h3>
-                <p data-trend-description>Shows how many requests came in and how many were answered each day during {{ $periodLabel }}.</p>
+                <p data-trend-description>Shows requests submitted and citizen-confirmed resolutions recorded during {{ $periodLabel }}.</p>
             </div>
             <div class="analytics-period-controls">
                 <div class="analytics-range-tabs" role="tablist" aria-label="Trend period">
@@ -99,13 +99,13 @@
                     </select>
                 </label>
             </div>
-            <div class="analytics-period-total" data-tooltip="The number of requests that received an official answer during the selected period.">
-                <strong data-metric="trend_answered">{{ number_format($trendAnswered) }}</strong><span>answered during period</span>
+            <div class="analytics-period-total" data-tooltip="Requests that citizens confirmed as resolved during the selected period.">
+                <strong data-metric="trend_answered">{{ number_format($trendAnswered) }}</strong><span>confirmed resolved during period</span>
             </div>
         </div>
         <div class="analytics-line-chart" data-trend-chart aria-label="Support request trend chart"></div>
         <div class="analytics-chart-footer">
-            <div class="analytics-legend"><span><i class="legend-dot submitted"></i> Submitted</span><span><i class="legend-dot answered"></i> Answered</span></div>
+            <div class="analytics-legend"><span><i class="legend-dot submitted"></i> Submitted</span><span><i class="legend-dot answered"></i> Citizen-confirmed resolved</span></div>
             <span class="analytics-chart-hint" data-trend-hint><i class="ph-light ph-cursor-click" aria-hidden="true"></i> {{ $period === "all" ? "Hover a point to see monthly activity" : "Hover a point to see daily activity" }}</span>
         </div>
         <p class="analytics-scope-note">The selected period updates request activity and citizen satisfaction. Queue, chatbot, and information-health figures are current or all-time snapshots.</p>
@@ -246,7 +246,7 @@
 
     <section class="analytics-panel">
         <div class="analytics-panel-head">
-            <div><span class="analytics-eyebrow">Where is demand coming from?</span><h3>Which agencies receive the most requests?</h3><p>All-time request totals by agency. A higher number means more demand, not better or worse agency performance.</p></div>
+            <div><span class="analytics-eyebrow">Where is demand coming from?</span><h3>Which agencies receive the most requests?</h3><p>Request totals for {{ $periodLabel }}. A higher number means more demand, not better or worse agency performance.</p></div>
             <span class="analytics-info" data-tooltip="This is a demand list, not a performance ranking. It helps admins see which agencies may be handling more citizen questions."><i class="ph-light ph-info"></i></span>
         </div>
         <div class="analytics-ranking-bars" data-support-agencies>

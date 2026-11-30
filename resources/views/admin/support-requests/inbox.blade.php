@@ -589,8 +589,8 @@
                     <details class="ai-ticket-actions">
                         <summary class="ai-icon-btn" aria-label="Ticket actions" title="Ticket actions"><i class="ph ph-dots-three-vertical" aria-hidden="true"></i></summary>
                         <div class="ai-ticket-actions-menu">
-                            <form method="POST" action="{{ route('admin.support.restore', $selectedTicket->id) }}" data-ticket-lifecycle-confirm="restore" data-ticket-id="{{ (int) $selectedTicket->id }}">@csrf @method('PATCH')<button type="submit"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> Restore ticket</button></form>
-                            <form method="POST" action="{{ route('admin.support.forceDelete', $selectedTicket->id) }}" data-ticket-lifecycle-confirm="permanent-delete" data-ticket-id="{{ (int) $selectedTicket->id }}">@csrf @method('DELETE')<button class="is-danger" type="submit"><i class="ph ph-trash" aria-hidden="true"></i> Delete permanently</button></form>
+                            <form method="POST" action="{{ route('admin.support.restore', $selectedTicket->id) }}" data-ticket-lifecycle-confirm="restore" data-ticket-id="{{ (int) $selectedTicket->id }}" data-verification-url="{{ route('admin.support.verify-lifecycle-password') }}">@csrf @method('PATCH')<button type="submit"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> Restore ticket</button></form>
+                            <form method="POST" action="{{ route('admin.support.forceDelete', $selectedTicket->id) }}" data-ticket-lifecycle-confirm="permanent-delete" data-ticket-id="{{ (int) $selectedTicket->id }}" data-verification-url="{{ route('admin.support.verify-lifecycle-password') }}">@csrf @method('DELETE')<button class="is-danger" type="submit"><i class="ph ph-trash" aria-hidden="true"></i> Delete permanently</button></form>
                         </div>
                     </details>
                     @else
@@ -662,7 +662,7 @@
                 @endforeach
                 </div></article>
                 @if($response->follow_up_reason)
-                    <article class="ai-follow-up" aria-label="Citizen follow-up for ticket #{{ $selectedTicket->id }}">
+                    <article class="ai-follow-up" data-live-followup-response-id="{{ (int) $response->id }}" aria-label="Citizen follow-up for ticket #{{ $selectedTicket->id }}">
                         <div class="ai-follow-up-bubble">
                             <div class="ai-follow-up-label">Citizen follow-up · {{ $response->responded_at?->format('M j, Y · g:i A') ?? $response->updated_at?->format('M j, Y · g:i A') }}</div>
                             {{ $response->follow_up_reason }}
@@ -681,6 +681,9 @@
             @if($selectedTicket->status === 'awaiting_confirmation')<div class="ai-ticket-intro"><strong>Awaiting citizen confirmation</strong><p>The citizen is being asked whether this response resolved their concern or whether follow-up is needed.</p></div>@elseif($selectedTicket->status === 'answered')<div class="ai-ticket-intro"><strong>Ticket resolved</strong><p>The citizen confirmed that the response resolved their concern.</p></div>@endif
         </div>
         @if(!$selectedTicket->trashed() && !in_array($selectedTicket->status,['awaiting_confirmation','answered'],true))
+        @if($systemAdminReplyBlocked)
+        <div class="ai-compose"><p class="ai-compose-note">This agency has an active Agency Admin assigned. Replies must be sent from the Agency Admin module. You can still manage this ticket here.</p></div>
+        @else
         <form class="ai-compose ai-compose-modern" data-response-form action="{{ route('admin.support.inbox-reply') }}" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="request_id" value="{{ $selectedTicket->id }}">
@@ -705,6 +708,7 @@
             <input type="file" data-file-picker accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp" multiple hidden>
             <div data-attachment-inputs hidden></div>
         </form>
+        @endif
         @elseif(!$selectedTicket->trashed()) <div class="ai-compose"><p class="ai-compose-note">This ticket is not accepting another response right now. The citizen must request follow-up before your agency can reply again.</p></div>@else <div class="ai-compose"><p class="ai-compose-note">This ticket is in the trash. Restore it before sending another response.</p></div>@endif
     @else <div class="ai-empty">Select a citizen from the left to review their tickets.</div>@endif
     </section>
@@ -714,7 +718,7 @@
     <section class="ai-ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ai-trash-modal-title" aria-describedby="ai-trash-modal-description">
         <h2 id="ai-trash-modal-title">Move ticket #{{ $selectedTicket->id }} to trash?</h2>
         <p id="ai-trash-modal-description">The ticket will remain visible to the citizen with a notice and the reason you provide. You can restore it later from this inbox.</p>
-        <form method="POST" action="{{ route('admin.support.delete', $selectedTicket->id) }}" data-trash-ticket-form>
+        <form method="POST" action="{{ route('admin.support.delete', $selectedTicket->id) }}" data-trash-ticket-form data-ticket-lifecycle-confirm="delete" data-ticket-id="{{ (int) $selectedTicket->id }}" data-verification-url="{{ route('admin.support.verify-lifecycle-password') }}">
             @csrf
             @method('DELETE')
             <input type="hidden" name="search" value="{{ $search }}">
@@ -740,6 +744,7 @@
 
 @push('scripts')
 @vite('resources/js/echo.js')
+<script src="{{ asset('jsfiles/admin/admin-password-confirmation.js') }}?v={{ filemtime(public_path('jsfiles/admin/admin-password-confirmation.js')) }}"></script>
 <script>
 (()=>{
  const inbox=document.querySelector('[data-agency-inbox]');
@@ -1278,41 +1283,90 @@ document.querySelectorAll('.ai-faq-convert-panel').forEach((form) => {
 
     document.addEventListener('submit', async (event) => {
         const form = event.target.closest('form[data-ticket-lifecycle-confirm]');
-        if (!form || form.dataset.confirmed === 'true') return;
+        if (!form || form.dataset.lifecycleProcessing === 'true') return;
 
         event.preventDefault();
         event.stopImmediatePropagation();
 
-        if (typeof window.showConfirmModal !== 'function') {
-            console.error('KNOWURLOCAL confirmation modal is unavailable; ticket action was not submitted.');
+        const action = form.dataset.ticketLifecycleConfirm;
+        const ticketId = form.dataset.ticketId || '';
+        const actionDetails = {
+            delete: {
+                description: 'move',
+                subject: `ticket #${ticketId} to trash`
+            },
+            restore: {
+                description: 'restore',
+                subject: `ticket #${ticketId}`
+            },
+            'permanent-delete': {
+                description: 'permanently delete',
+                subject: `ticket #${ticketId}`
+            }
+        }[action];
+
+        if (!actionDetails) return;
+
+        if (typeof window.requestAdminPasswordForForm !== 'function' || !form.dataset.verificationUrl) {
+            window.showAlertModal({
+                title: 'Security verification unavailable',
+                text: 'Please refresh the page and try again. The ticket action was not submitted.',
+                variant: 'danger',
+                confirmText: 'OK',
+                showCancel: false
+            });
             return;
         }
 
-        const action = form.dataset.ticketLifecycleConfirm;
-        const ticketId = form.dataset.ticketId || '';
-        const config = action === 'restore'
-            ? {
-                title: 'Restore Support Ticket?',
-                text: `Restore ticket #${ticketId}? It will return to the active ticket list.`,
-                icon: 'ph-light ph-arrow-counter-clockwise',
-                variant: 'warning',
-                confirmText: 'Restore Ticket',
-                cancelText: 'Cancel'
+        form.dataset.lifecycleProcessing = 'true';
+
+        if (action !== 'delete') {
+            if (typeof window.showConfirmModal !== 'function') {
+                form.dataset.lifecycleProcessing = 'false';
+                window.showAlertModal({
+                    title: 'Confirmation unavailable',
+                    text: 'Please refresh the page and try again. The ticket action was not submitted.',
+                    variant: 'danger',
+                    confirmText: 'OK',
+                    showCancel: false
+                });
+                return;
             }
-            : {
-                title: 'Permanently Delete Support Ticket?',
-                text: `Permanently delete ticket #${ticketId}? This cannot be undone and removes its response history and attachments.`,
-                icon: 'ph-light ph-trash',
-                variant: 'danger',
-                confirmText: 'Delete Permanently',
-                cancelText: 'Cancel'
-            };
 
-        const accepted = await window.showConfirmModal(config);
-        if (!accepted) return;
+            const config = action === 'restore'
+                ? {
+                    title: 'Restore Support Ticket?',
+                    text: `Restore ticket #${ticketId}? It will return to the active ticket list.`,
+                    icon: 'ph-light ph-arrow-counter-clockwise',
+                    variant: 'warning',
+                    confirmText: 'Restore Ticket',
+                    cancelText: 'Cancel'
+                }
+                : {
+                    title: 'Permanently Delete Support Ticket?',
+                    text: `Permanently delete ticket #${ticketId}? This cannot be undone and removes its response history and attachments.`,
+                    icon: 'ph-light ph-trash',
+                    variant: 'danger',
+                    confirmText: 'Delete Permanently',
+                    cancelText: 'Cancel'
+                };
 
-        form.dataset.confirmed = 'true';
-        form.requestSubmit();
+            const accepted = await window.showConfirmModal(config);
+            if (!accepted) {
+                form.dataset.lifecycleProcessing = 'false';
+                return;
+            }
+        }
+
+        window.requestAdminPasswordForForm({
+            form,
+            verificationUrl: form.dataset.verificationUrl,
+            actionDescription: actionDetails.description,
+            subject: actionDetails.subject,
+            onCancel: () => {
+                form.dataset.lifecycleProcessing = 'false';
+            }
+        });
     });
 })();
 </script>

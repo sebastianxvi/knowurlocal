@@ -14,6 +14,7 @@ use App\Models\FaqFeedback;
 use App\Models\SupportRequest;
 use App\Models\User;
 use App\Models\UserLog;
+use App\Services\SupportResponseMetrics;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -467,9 +468,6 @@ class DashboardController extends Controller
                 ->count()
             : $answeredInquiries;
 
-        $averageResponseMinutes = $this->averageResponseMinutes();
-        $averageResponseTime = $this->formatMinutes($averageResponseMinutes);
-
         // The trend is user-selectable: a rolling 7-day window, a rolling
         // 30-day window, or a calendar month such as July 2026.
         $period = $requestedPeriod ?? request()->query('period', '7d');
@@ -518,6 +516,10 @@ class DashboardController extends Controller
         if ($period !== 'month') {
             $selectedMonth = now()->format('Y-m');
         }
+
+        $firstResponseSummary = SupportResponseMetrics::firstResponseSummary(null, $start, $end);
+        $averageResponseTime = SupportResponseMetrics::formatMinutes($firstResponseSummary['average_minutes']);
+        $firstResponseSampleSize = $firstResponseSummary['responded_requests'];
 
         // Citizen satisfaction is a core service-quality signal. Keep this
         // period-scoped and use published, non-deleted evaluations only.
@@ -653,6 +655,9 @@ class DashboardController extends Controller
 
         $trendSubmitted = collect($inquiryTrend)->sum('submitted');
         $trendAnswered = collect($inquiryTrend)->sum('answered');
+        $firstResponseCoverage = $trendSubmitted > 0
+            ? (int) round(($firstResponseSampleSize / $trendSubmitted) * 100)
+            : 0;
         // Do not present answered/submitted as a percentage: answers can legitimately
         // exceed submissions in a period because administrators may clear a backlog.
         // The UI therefore reports the actual number answered in the selected period.
@@ -700,6 +705,7 @@ class DashboardController extends Controller
         // actionable than showing only chatbot agency popularity.
         $topSupportAgencies = SupportRequest::query()
             ->whereNotNull('agency_id')
+            ->whereBetween('created_at', [$start, $end])
             ->select('agency_id')
             ->selectRaw('COUNT(*) AS request_count')
             ->groupBy('agency_id')
@@ -816,6 +822,8 @@ class DashboardController extends Controller
             'openInquiries',
             'answeredInquiries',
             'responseRate',
+            'firstResponseSampleSize',
+            'firstResponseCoverage',
             'seenAnswers',
             'unseenAnswers',
             'averageResponseTime',
@@ -990,76 +998,6 @@ class DashboardController extends Controller
             'reviewed_open' => 0,
             'resolved' => 0,
         ];
-    }
-
-    /**
-     * Use a database aggregate for average response time.
-     *
-     * Use each supported database driver's native date-difference
-     * expression, with a collection fallback for SQLite tests.
-     */
-    private function averageResponseMinutes(): ?int
-    {
-        $query = SupportRequest::query()
-            ->where('status', 'answered')
-            ->whereNotNull('created_at')
-            ->whereNotNull('answered_at');
-
-        $driver = DB::connection()->getDriverName();
-
-        if (in_array($driver, ['mysql', 'mariadb'], true)) {
-            $average = $query->selectRaw(
-                'AVG(TIMESTAMPDIFF(MINUTE, created_at, answered_at)) AS average_minutes'
-            )->value('average_minutes');
-
-            return $average === null ? null : (int) round((float) $average);
-        }
-
-        if ($driver === 'pgsql') {
-            $average = $query->selectRaw(
-                'AVG(EXTRACT(EPOCH FROM (answered_at - created_at)) / 60.0) AS average_minutes'
-            )->value('average_minutes');
-
-            return $average === null ? null : (int) round((float) $average);
-        }
-
-        $rows = $query->select([
-            'created_at',
-            'answered_at',
-        ])->limit(5000)->get();
-
-        if ($rows->isEmpty()) {
-            return null;
-        }
-
-        return (int) round(
-            $rows->avg(
-                fn ($row) =>
-                    Carbon::parse($row->created_at)
-                        ->diffInMinutes(Carbon::parse($row->answered_at))
-            )
-        );
-    }
-
-    /**
-     * Format a nullable minute count for a compact admin metric.
-     */
-    private function formatMinutes(?int $minutes): ?string
-    {
-        if ($minutes === null) {
-            return null;
-        }
-
-        if ($minutes < 60) {
-            return $minutes . ' min';
-        }
-
-        $hours = intdiv($minutes, 60);
-        $remaining = $minutes % 60;
-
-        return $remaining === 0
-            ? $hours . ' hr'
-            : $hours . ' hr ' . $remaining . ' min';
     }
 
     /**

@@ -17,6 +17,8 @@ use App\Models\UserNotification;
 use App\Services\SupportRequestResponseService;
 use App\Services\SupportRequestNotificationService;
 use App\Services\FaqSimilarityService;
+use App\Services\SupportResponseMetrics;
+use Barryvdh\DomPDF\Facade\Pdf;
 use App\Events\SupportRequestResponseCreated;
 use App\Events\SupportRequestUpdated;
 use Illuminate\Support\Facades\Storage;
@@ -25,6 +27,7 @@ use App\Services\AuditLogService;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 
 class AgencyAdminController extends Controller
 {
@@ -138,6 +141,29 @@ class AgencyAdminController extends Controller
             'collaborationOpenCount', 'collaborationYourActionCount',
             'collaborationOverdueCount', 'collaborationAdmins'
         ));
+    }
+
+    public function exportDashboardPdf()
+    {
+        $data = $this->dashboard()->getData();
+        $agency = $data['agency'];
+        $firstResponse = SupportResponseMetrics::firstResponseSummary((int) $agency->id);
+
+        $data = array_merge($data, [
+            'reportTitle' => 'Agency Dashboard Summary',
+            'reportScope' => 'AGENCY OPERATIONS',
+            'reportMeta' => ($agency->agency_abbreviation ?: 'Agency') . ' | Generated ' . now()->format('F d, Y h:i A'),
+            'reportFooterText' => 'Agency-scoped aggregates only. Citizen identities and individual ticket conversations are excluded.',
+            'firstResponseTime' => SupportResponseMetrics::formatMinutes($firstResponse['average_minutes']),
+            'firstResponseSampleSize' => $firstResponse['responded_requests'],
+        ]);
+
+        return $this->downloadAgencyReport(
+            'agency-admin.reports.dashboard',
+            $data,
+            $agency,
+            'Dashboard_Summary'
+        );
     }
 
 
@@ -339,8 +365,93 @@ class AgencyAdminController extends Controller
             'selectedMonth', 'periodLabel', 'evaluationPeriodTotal',
             'evaluationPeriodAverage', 'evaluationPeriodResponded',
             'evaluationPeriodAwaitingResponse', 'evaluationPeriodResponseRate',
-            'evaluationRatingDistribution', 'evaluationTrend'
+            'evaluationRatingDistribution', 'evaluationTrend', 'start', 'end'
         ));
+    }
+
+    public function exportAnalyticsPdf(Request $request)
+    {
+        // Reuse the page's agency-scoped analytics calculation so this export
+        // follows the same date validation and selected period as the UI.
+        $analyticsView = $this->analytics($request);
+        abort_unless($analyticsView instanceof \Illuminate\View\View, 406, 'The selected analytics report could not be prepared.');
+
+        $data = $analyticsView->getData();
+        $agency = $data['agency'];
+        $firstResponse = SupportResponseMetrics::firstResponseSummary(
+            (int) $agency->id,
+            $data['start'],
+            $data['end']
+        );
+        $periodRequestCount = (int) collect($data['trend'])->sum('submitted');
+        $data['reportTrend'] = $this->aggregateAgencyReportTrend($data['trend'], $data['period']);
+        $data['periodRequestCount'] = $periodRequestCount;
+        $data['periodResolutionCount'] = (int) collect($data['trend'])->sum('answered');
+        $data['firstResponseTime'] = SupportResponseMetrics::formatMinutes($firstResponse['average_minutes']);
+        $data['firstResponseSampleSize'] = $firstResponse['responded_requests'];
+        $data['firstResponseCoverage'] = $periodRequestCount > 0
+            ? (int) round(($firstResponse['responded_requests'] / $periodRequestCount) * 100)
+            : 0;
+        $data['reportTitle'] = 'Agency Analytics Report';
+        $data['reportScope'] = 'AGENCY OPERATIONS';
+        $data['reportMeta'] = ($agency->agency_abbreviation ?: 'Agency') . ' | Period: ' . $data['periodLabel'] . ' | Generated ' . now()->format('F d, Y h:i A');
+        $data['reportFooterText'] = 'Agency-scoped aggregates only. Citizen identities and individual ticket conversations are excluded.';
+
+        return $this->downloadAgencyReport(
+            'agency-admin.reports.analytics',
+            $data,
+            $agency,
+            'Analytics_' . Str::slug($data['periodLabel'], '_')
+        );
+    }
+
+    private function aggregateAgencyReportTrend(array $trend, string $period): array
+    {
+        $rows = collect($trend);
+
+        if ($period === '365d' || $period === 'all') {
+            return $rows->groupBy(fn ($row) => Carbon::parse($row['date'])->startOfMonth()->format('Y-m'))
+                ->map(function ($items, $month) {
+                    return [
+                        'date' => $month . '-01',
+                        'label' => Carbon::createFromFormat('!Y-m', $month)->format('M Y'),
+                        'submitted' => (int) $items->sum('submitted'),
+                        'answered' => (int) $items->sum('answered'),
+                    ];
+                })->values()->all();
+        }
+
+        if ($period === '90d') {
+            return $rows->groupBy(fn ($row) => Carbon::parse($row['date'])->startOfWeek()->format('Y-m-d'))
+                ->map(function ($items, $weekStart) {
+                    $first = Carbon::parse($items->first()['date']);
+                    $last = Carbon::parse($items->last()['date']);
+                    return [
+                        'date' => $weekStart,
+                        'label' => $first->format('M j') . ' - ' . $last->format('M j'),
+                        'submitted' => (int) $items->sum('submitted'),
+                        'answered' => (int) $items->sum('answered'),
+                    ];
+                })->values()->all();
+        }
+
+        return $rows->all();
+    }
+
+    private function downloadAgencyReport(string $view, array $data, Agency $agency, string $reportName)
+    {
+        $pdf = Pdf::loadView($view, $data)->setPaper('a4', 'portrait');
+        $dompdf = $pdf->getDomPDF();
+        $font = $dompdf->getFontMetrics()->getFont('DejaVu Sans', 'normal');
+        $dompdf->render();
+        $canvas = $dompdf->getCanvas();
+        $canvas->page_text(32, 815, 'KNOWURLOCAL | Agency report', $font, 6.5, [0.48, 0.54, 0.63]);
+        $canvas->page_text(500, 815, 'Page {PAGE_NUM} of {PAGE_COUNT}', $font, 6.5, [0.48, 0.54, 0.63]);
+
+        $agencySlug = Str::slug($agency->agency_abbreviation ?: $agency->agency_name, '_');
+        $filename = 'KNOWURLOCAL_' . $agencySlug . '_' . $reportName . '_' . now()->format('Y-m-d') . '.pdf';
+
+        return $pdf->download($filename);
     }
 
     public function tickets(Request $request)

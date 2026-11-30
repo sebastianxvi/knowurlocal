@@ -887,14 +887,17 @@
    EXPORT MENU
    ========================================================= */
 
+.dashboard-content > .dashboard-hero { position:relative; z-index:1; }
+.dashboard-content > .dashboard-hero:has(> .admin-export-menu[open]) { z-index:100; }
 .admin-export-menu { position:relative; flex:0 0 auto; }
+.admin-export-menu[open] { z-index:101; }
 .admin-export-menu summary { list-style:none; cursor:pointer; }
 .admin-export-menu summary::-webkit-details-marker { display:none; }
 .admin-export-dropdown {
     position:absolute;
     top:calc(100% + 7px);
     right:0;
-    z-index:40;
+    z-index:102;
     width:250px;
     padding:6px;
     border:1px solid #dfe5ee;
