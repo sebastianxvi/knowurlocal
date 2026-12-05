@@ -763,7 +763,7 @@ const initializeAgencySelector = () => {
 | RESET SUBMIT BUTTON
 |--------------------------------------------------------------------------
 |
-| Restores the normal "Forward to Citizen" state.
+| Restores the normal "Send" state.
 |
 | This is used whenever the modal is reset or when a ticket is
 | eligible for a new official response.
@@ -805,7 +805,7 @@ const resetSubmitButton = () => {
     if (label) {
 
         label.textContent =
-            'Forward to Citizen';
+            'Send';
     }
 
 

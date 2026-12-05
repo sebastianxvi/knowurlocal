@@ -100,6 +100,7 @@
 
     <link rel="stylesheet" href="{{ asset('cssfiles/admin/admin-motion.css') }}?v={{ file_exists(public_path('cssfiles/admin/admin-motion.css')) ? filemtime(public_path('cssfiles/admin/admin-motion.css')) : time() }}">
     <link rel="stylesheet" href="{{ asset('cssfiles/components/image-placeholders.css') }}?v={{ file_exists(public_path('cssfiles/components/image-placeholders.css')) ? filemtime(public_path('cssfiles/components/image-placeholders.css')) : time() }}">
+    <link rel="stylesheet" href="{{ asset('cssfiles/admin/admin-modal-system.css') }}?v={{ filemtime(public_path('cssfiles/admin/admin-modal-system.css')) }}">
 </head>
 
 

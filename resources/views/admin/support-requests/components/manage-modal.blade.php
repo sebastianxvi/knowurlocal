@@ -338,13 +338,8 @@
                     id="forward-response-btn"
                     class="support-modal-button support-modal-save"
                 >
-                    <i
-                        class="ph-light ph-paper-plane-tilt"
-                        aria-hidden="true"
-                    ></i>
-
                     <span data-submit-label>
-                        Forward to Citizen
+                        Send
                     </span>
                 </button>
 

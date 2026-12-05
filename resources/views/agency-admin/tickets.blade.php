@@ -500,7 +500,7 @@
                                         <p class="ai-faq-modal-hint">Review the exact accepted response before preparing the FAQ draft. The original question will prefill the FAQ title.</p>
                                         <footer class="ai-faq-modal-footer">
                                             <button type="button" class="ai-faq-modal-cancel" data-faq-modal-close>Cancel</button>
-                                            <button class="ai-faq-convert-submit" type="submit">Prepare FAQ draft <i class="ph ph-arrow-right"></i></button>
+                                            <button class="ai-faq-convert-submit" type="submit">Prepare</button>
                                         </footer>
                                     </form>
                                 </div>
@@ -1128,7 +1128,7 @@ document.querySelectorAll('.ai-faq-convert-panel').forEach((form) => {
         } finally {
             if (submit && form.dataset.similarityChecked !== 'true') {
                 submit.disabled = false;
-                submit.textContent = 'Prepare FAQ draft';
+                submit.textContent = 'Prepare';
             }
         }
     });

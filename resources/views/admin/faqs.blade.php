@@ -458,11 +458,9 @@
 
             <div class="modal-actions">
                 <button type="submit" form="faqForm" class="btn-save">
-                    <i class="ph-light ph-floppy-disk"></i>
-                    <span>Save FAQ</span>
+                    <span>Save</span>
                 </button>
                 <button type="button" onclick="closeFaqModal()" class="btn-cancel">
-                    <i class="ph-light ph-x"></i>
                     <span>Cancel</span>
                 </button>
             </div>
@@ -642,7 +640,7 @@
 
                     <button type="button" class="faq-response-add faq-response-add-language" data-response-language="en">
                         <i class="ph-light ph-plus"></i>
-                        Add text response
+                        Add response
                     </button>
                 </section>
 
@@ -662,7 +660,7 @@
                             id="translateFaqBtn"
                         >
                             <i class="ph-light ph-sparkle"></i>
-                            <span>Translate with AI</span>
+                            <span>Translate</span>
                         </button>
                     </div>
 
@@ -687,7 +685,7 @@
 
                     <button type="button" class="faq-response-add faq-response-add-language" data-response-language="fil">
                         <i class="ph-light ph-plus"></i>
-                        Add text response
+                        Add response
                     </button>
                 </section>
 
@@ -875,7 +873,7 @@ window.SUPPORT_FAQ_PREPARE_URL =
 </script>
 
 <script src="{{ asset('jsfiles/admin/admin-password-confirmation.js') }}?v={{ filemtime(public_path('jsfiles/admin/admin-password-confirmation.js')) }}"></script>
-<script src="{{ asset('jsfiles/admin/faq-response-builder.js') }}"></script>
+<script src="{{ asset('jsfiles/admin/faq-response-builder.js') }}?v={{ filemtime(public_path('jsfiles/admin/faq-response-builder.js')) }}"></script>
 <script src="{{ asset('jsfiles/admin/trash-reason.js') }}"></script>
 <script src="{{ asset('jsfiles/admin/components/action-menu.js') }}"></script>
 

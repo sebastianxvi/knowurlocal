@@ -569,8 +569,7 @@
                 <div class="dashboard-collaboration-modal-actions">
                     <button type="button" class="dashboard-secondary-button" data-close-collaboration-modal>Cancel</button>
                     <button type="submit" class="dashboard-primary-button" id="collaboration-submit">
-                        <i class="ph-light ph-paper-plane-tilt" aria-hidden="true"></i>
-                        Create task
+                        Create
                     </button>
                 </div>
             </form>

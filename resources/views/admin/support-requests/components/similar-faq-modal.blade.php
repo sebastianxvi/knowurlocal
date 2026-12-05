@@ -81,13 +81,8 @@
                 id="similar-faq-continue"
                 disabled
             >
-                <i
-                    class="ph-light ph-arrow-right"
-                    aria-hidden="true"
-                ></i>
-
                 <span>
-                    Continue to FAQ
+                    Continue
                 </span>
             </button>
 

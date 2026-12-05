@@ -18,26 +18,33 @@ class GroqService
         ?int $maxAttempts = null,
         ?callable $responseValidator = null,
         ?array $candidateModels = null,
-        ?array $requestOptions = null
+        ?array $requestOptions = null,
+        ?string $modelOverride = null
     ): array {
         $apiKey = trim((string) config('services.groq.api_key'));
-        $model = trim((string) config('services.groq.model', 'openai/gpt-oss-20b'));
+        $model = trim((string) ($modelOverride ?? config('services.groq.model', 'openai/gpt-oss-20b')));
         $baseUrl = rtrim(trim((string) config('services.groq.base_url', 'https://api.groq.com/openai/v1')), '/');
 
         if ($apiKey === '' || $model === '') {
             throw new RuntimeException('Groq configuration is incomplete.');
         }
 
+        $tokenLimitOption = $modelOverride !== null ? 'max_completion_tokens' : 'max_tokens';
         $payload = [
             'model' => $model,
             'messages' => $messages,
             'temperature' => $temperature,
-            'max_tokens' => (int) config('services.groq.max_tokens', 512),
+            $tokenLimitOption => (int) config('services.groq.max_tokens', 512),
         ];
         if ($responseFormat !== null) {
             $payload['response_format'] = $responseFormat;
         }
         if ($requestOptions !== null) {
+            if ($modelOverride !== null && array_key_exists('max_tokens', $requestOptions)) {
+                // Preserve the chatbot's legacy payload while translation uses
+                // Groq's current completion-token parameter.
+                unset($requestOptions['max_tokens']);
+            }
             $payload = array_replace_recursive($payload, $requestOptions);
         }
 
@@ -74,7 +81,10 @@ class GroqService
                 'rate_limits' => $rateHeaders,
                 'body' => mb_substr($response->body(), 0, 1200),
             ]);
-            throw new RuntimeException('Groq returned HTTP ' . $response->status() . '.');
+            throw new RuntimeException(
+                'Groq returned HTTP ' . $response->status() . '.',
+                $response->status()
+            );
         }
 
         $body = $response->json();

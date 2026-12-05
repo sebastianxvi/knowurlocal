@@ -41,7 +41,7 @@ class FaqController extends Controller
             'question' => ['required', 'string', 'max:255'],
             // New clients submit each response block independently.
             'responses' => ['sometimes', 'array', 'min:1', 'max:10'],
-            'responses.*' => ['required', 'string', 'max:5000'],
+            'responses.*' => ['required', 'string', 'max:51000'],
             // Backward compatibility for older clients.
             'answer' => ['required_without:responses', 'nullable', 'string', 'max:10000'],
         ]);
@@ -991,10 +991,10 @@ public function store(Request $request)
             'boolean',
         ],
 
-        'response_components' => ['nullable', 'array', 'max:10'],
+        'response_components' => ['nullable', 'array', 'max:10', $this->oneTextResponsePerLanguageRule()],
         'response_components.*.type' => ['required_with:response_components', 'in:text,image,file,link,qr_code'],
         'response_components.*.language' => ['nullable', 'string', 'in:en,fil,attachment'],
-        'response_components.*.content' => ['nullable', 'string', 'max:5000'],
+        'response_components.*.content' => ['nullable', 'string', 'max:51000'],
         'response_components.*.label' => ['nullable', 'string', 'max:255'],
         'response_components.*.existing_content' => ['nullable', 'string', 'max:5000'],
         'response_components.*.attachment_url' => ['nullable', 'url', 'max:2048'],
@@ -1347,10 +1347,10 @@ $faq->id
                 'max:5120',
             ],
             'remove_image' => ['nullable', 'boolean'],
-            'response_components' => ['nullable', 'array', 'max:10'],
+            'response_components' => ['nullable', 'array', 'max:10', $this->oneTextResponsePerLanguageRule()],
             'response_components.*.type' => ['required_with:response_components', 'in:text,image,file,link,qr_code'],
             'response_components.*.language' => ['nullable', 'string', 'in:en,fil,attachment'],
-            'response_components.*.content' => ['nullable', 'string', 'max:5000'],
+            'response_components.*.content' => ['nullable', 'string', 'max:51000'],
             'response_components.*.label' => ['nullable', 'string', 'max:255'],
             'response_components.*.existing_content' => ['nullable', 'string', 'max:5000'],
             'response_components.*.attachment_url' => ['nullable', 'url', 'max:2048'],
@@ -2055,6 +2055,32 @@ public function forceDestroy(Request $request, $id)
                 'answer_fil' => implode("\n\n", $filipino),
             ]);
         }
+    }
+
+    /** Allow one text response per language while keeping attachments independent. */
+    private function oneTextResponsePerLanguageRule(): \Closure
+    {
+        return function ($attribute, $components, $fail): void {
+            if (!is_array($components)) {
+                return;
+            }
+
+            $counts = ['en' => 0, 'fil' => 0];
+
+            foreach ($components as $component) {
+                if (!is_array($component) || ($component['type'] ?? null) !== 'text') {
+                    continue;
+                }
+
+                $language = ($component['language'] ?? 'en') === 'fil' ? 'fil' : 'en';
+                $counts[$language]++;
+
+                if ($counts[$language] > 1) {
+                    $fail('Use one text response per language.');
+                    return;
+                }
+            }
+        };
     }
 
     /**

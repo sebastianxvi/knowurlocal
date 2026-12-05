@@ -92,7 +92,7 @@
                 </div>
 
                 <footer class="agency-intervention-modal__footer">
-                    <button type="button" class="agency-intervention-modal__done" data-intervention-close>Got it</button>
+                    <button type="button" class="agency-intervention-modal__done" data-intervention-close>Done</button>
                 </footer>
             </section>
         </div>
@@ -197,7 +197,7 @@
 </div>
 
 <style>
-.agency-profile-page{display:grid;gap:18px;min-width:0;padding-bottom:24px}
+.agency-profile-page{display:grid;gap:18px;width:min(1080px,100%);min-width:0;margin-inline:auto;padding-bottom:24px}
 .agency-profile-page .agency-profile-hero,.agency-profile-page .agency-profile-section{position:relative;isolation:isolate;min-width:0;overflow:hidden;background:var(--surface,#fff);border:1px solid var(--border-color,#e2e8f0);border-radius:18px;box-shadow:0 4px 18px rgba(15,23,42,.035)}
 .agency-profile-page .agency-profile-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding:28px;background:linear-gradient(115deg,color-mix(in srgb,var(--agency-category-color) 7%,#fff) 0%,#fff 47%,#f7faff 100%)}
 .agency-profile-page .agency-profile-hero:before{position:absolute;z-index:-1;inset:0 auto 0 0;width:5px;background:var(--agency-category-color);content:""}
@@ -369,8 +369,12 @@
 .agency-profile-page .agency-profile-more-button i { font-size:22px; }
 .agency-profile-page .agency-profile-more-button:hover,
 .agency-profile-page .agency-profile-more-button[aria-expanded="true"] { background:#fff; }
-.agency-profile-page .agency-profile-actions-menu { position:absolute; top:calc(100% + 8px); right:0; left:auto; z-index:30; width:205px; }
+.agency-profile-page .agency-profile-actions-menu { position:absolute; top:calc(100% + 8px); right:0; left:auto; z-index:30; width:205px; padding:6px; border:1px solid #e3e8ef; border-radius:13px; background:#fff; box-shadow:0 12px 32px rgba(25,40,66,.15); }
 .agency-profile-page .agency-profile-actions-menu[hidden] { display:none !important; }
+.agency-profile-page .agency-profile-actions-menu button { display:flex; align-items:center; gap:10px; width:100%; padding:11px 10px; border:0; border-radius:8px; appearance:none; background:transparent; color:#34435a; text-align:left; font:inherit; font-size:13px; line-height:1.4; cursor:pointer; }
+.agency-profile-page .agency-profile-actions-menu button i { color:#6c7b92; font-size:17px; }
+.agency-profile-page .agency-profile-actions-menu button:hover { background:#f1f4f9; }
+.agency-profile-page .agency-profile-actions-menu button:focus-visible { outline:2px solid #6b86d6; outline-offset:2px; }
 .agency-profile-page .agency-profile-edit-button { display:none !important; }
 @media (max-width:700px) {
     .agency-profile-page .agency-profile-identity { align-items:flex-start; gap:14px; padding:0 18px 22px; flex-direction:column; }

@@ -51,6 +51,16 @@ return [
         'base_url' => env('GROQ_BASE_URL', 'https://api.groq.com/openai/v1'),
         'max_tokens' => (int) env('GROQ_MAX_TOKENS', 512),
     ],
+    'groq_translation' => [
+        // FAQ translations use the same Groq API key and endpoint as the chatbot,
+        // while keeping a separate model and application-level request budget.
+        'model' => env('GROQ_TRANSLATION_MODEL', 'openai/gpt-oss-120b'),
+        'requests_per_minute' => (int) env('GROQ_TRANSLATION_RPM_LIMIT', 8),
+        'requests_per_day' => (int) env('GROQ_TRANSLATION_RPD_LIMIT', 50),
+        'max_input_characters' => (int) env('GROQ_TRANSLATION_MAX_INPUT_CHARS', 12000),
+        'max_output_tokens' => (int) env('GROQ_TRANSLATION_MAX_OUTPUT_TOKENS', 4096),
+        'cache_days' => (int) env('GROQ_TRANSLATION_CACHE_DAYS', 30),
+    ],
     'gemini_translation' => [
         'api_key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-3.1-flash-lite'),

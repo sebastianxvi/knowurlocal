@@ -28,9 +28,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    const MAX_TEXT_PER_LANGUAGE = 10;
+    const MAX_TEXT_PER_LANGUAGE = 1;
     const MAX_ATTACHMENTS = 10;
-    const MAX_TEXT = 5000;
+    // Preserve older FAQs that split one language's answer across several
+    // 5,000-character blocks when they are edited as one field.
+    const MAX_TEXT = 51000;
     const MAX_FILE = 5 * 1024 * 1024;
 
     let counter = 0;
@@ -110,6 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 : englishContainer;
 
             const count = target.querySelectorAll('.faq-response-item').length;
+            button.hidden = count >= MAX_TEXT_PER_LANGUAGE;
             button.disabled = count >= MAX_TEXT_PER_LANGUAGE || totalCount >= MAX_ATTACHMENTS;
             button.setAttribute('aria-disabled', button.disabled ? 'true' : 'false');
         });
@@ -147,8 +150,9 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
 
     const createText = (language, values = {}, readonly = false) => {
-        const index = counter++;
         const container = language === 'fil' ? filipinoContainer : englishContainer;
+        if (container.querySelector('.faq-response-item')) return;
+        const index = counter++;
         const content = values.content ?? '';
         const disabled = readonly ? 'disabled' : '';
 
@@ -497,7 +501,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!Array.isArray(components)) return;
 
-        components.slice(0, MAX_ATTACHMENTS + MAX_TEXT_PER_LANGUAGE * 2).forEach((component, componentIndex) => {
+        const textResponses = { en: [], fil: [] };
+
+        components.slice(0, MAX_ATTACHMENTS + 20).forEach((component, componentIndex) => {
             if (!component || !component.type) return;
 
             const normalized = {
@@ -506,12 +512,20 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             if (normalized.type === 'text') {
-                createText(normalized.language === 'fil' ? 'fil' : 'en', normalized, readonly);
+                const language = normalized.language === 'fil' ? 'fil' : 'en';
+                const content = String(normalized.content ?? '').trim();
+                if (content) textResponses[language].push(content);
                 return;
             }
 
             if (['image', 'file', 'link', 'qr_code'].includes(normalized.type)) {
                 createAttachment(normalized.type, normalized, readonly, faqId);
+            }
+        });
+
+        Object.entries(textResponses).forEach(([language, responses]) => {
+            if (responses.length) {
+                createText(language, { content: responses.join('\n\n') }, readonly);
             }
         });
 
@@ -585,11 +599,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const replaceLanguageTexts = (language, values = []) => {
         const container = language === 'fil' ? filipinoContainer : englishContainer;
         container.replaceChildren();
-        values
+        const response = values
             .map(value => String(value ?? '').trim())
             .filter(Boolean)
-            .slice(0, MAX_TEXT_PER_LANGUAGE)
-            .forEach(value => createText(language, { content: value }));
+            .join('\n\n');
+
+        if (response) createText(language, { content: response });
         refresh();
     };
 

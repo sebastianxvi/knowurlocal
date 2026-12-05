@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 class FaqTranslationService
 {
     public function __construct(
-        private GeminiTranslationService $ai
+        private GroqTranslationService $ai
     ) {
     }
 
@@ -342,7 +342,7 @@ public function prepareSupportRequestFaq(
     }
 
     /**
-     * Translate all requested items in one structured Gemini call.
+     * Translate all requested items in one structured Groq call.
      *
      * The result is intentionally keyed by the caller's IDs so ordering
      * cannot accidentally change when the model returns the translations.
@@ -354,7 +354,7 @@ public function prepareSupportRequestFaq(
         }
 
         // Cache by source text + target language, not the caller's temporary ID.
-        // Reopening the same FAQ draft should not spend another Gemini request.
+        // Reopening the same FAQ draft should not spend another Groq request.
         $translations = [];
         $uncachedItems = [];
 
@@ -425,7 +425,7 @@ public function prepareSupportRequestFaq(
                             (string) $item['target_language']
                         ),
                         $value,
-                        now()->addDays((int) config('services.gemini_translation.cache_days', 30))
+                        now()->addDays((int) config('services.groq_translation.cache_days', 30))
                     );
                 }
             }
@@ -436,15 +436,16 @@ public function prepareSupportRequestFaq(
 
     private function translationCacheKey(string $source, string $target): string
     {
-        return 'faq_translation:v1:' . hash('sha256', json_encode([
-            'model' => (string) config('services.gemini_translation.model', 'gemini-3.1-flash-lite'),
+        return 'faq_translation:v2:' . hash('sha256', json_encode([
+            'provider' => 'groq',
+            'model' => (string) config('services.groq_translation.model', 'openai/gpt-oss-120b'),
             'target' => mb_strtolower(trim($target), 'UTF-8'),
             'source' => trim($source),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
     /**
-     * Translate one bounded batch through the configured Gemini model.
+     * Translate one bounded batch through the dedicated Groq translation model.
      */
     private function translateBatchChunk(array $items): array
     {
@@ -557,7 +558,7 @@ PROMPT,
                 $this->translationCandidateModels(),
                 [
                     // Output size grows with the number and length of response blocks.
-                    'max_tokens' => min(
+                    'max_completion_tokens' => min(
                         4096,
                         max(
                             512,
@@ -781,7 +782,7 @@ PROMPT,
                     );
                 },
                 $candidateModels,
-                ['max_tokens' => min(2048, max(256, (int) ceil(mb_strlen($source, 'UTF-8') / 2) + 128))]
+                ['max_completion_tokens' => min(2048, max(256, (int) ceil(mb_strlen($source, 'UTF-8') / 2) + 128))]
             );
 
             $content = $this->cleanJsonResponse(
@@ -865,15 +866,12 @@ PROMPT,
 }
 
 /**
- * Keep the dedicated Gemini model as the only translation provider.
- * Groq remains reserved for the chatbot; translation must not silently
- * consume its separate request/token quota as a fallback.
+ * Keep FAQ translation on its dedicated Groq model. The model is configured
+ * separately from the public chatbot model and never falls back to it.
  */
 private function translationCandidateModels(): array
 {
-    // Gemini is the dedicated FAQ translation provider. Groq remains reserved
-    // for chatbot matching and is deliberately not used as a translation fallback.
-    return [trim((string) config('services.gemini_translation.model', 'gemini-3.1-flash-lite'))];
+    return [trim((string) config('services.groq_translation.model', 'openai/gpt-oss-120b'))];
 }
 
 private function deterministicTranslationFallback(string $source, string $target): ?string

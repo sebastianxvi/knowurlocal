@@ -1,0 +1,444 @@
+/* Shared modal surfaces and action buttons for System Admin and Agency Admin. */
+:root {
+    --admin-modal-border: #e3e8f0;
+    --admin-modal-radius: 18px;
+    --admin-modal-shadow: 0 26px 76px rgba(15, 23, 42, .2);
+    --admin-action-primary: #2563eb;
+    --admin-action-primary-hover: #1d4ed8;
+    --admin-action-secondary-border: #d9e1ec;
+    --admin-action-secondary-text: #40516a;
+}
+
+:is(
+    .back,
+    .modal-backdrop,
+    .modal-overlay,
+    #alert-modal,
+    .dashboard-collaboration-modal-backdrop,
+    .dashboard-collaboration-modal,
+    .faq-feedback-modal-backdrop,
+    .support-modal-back,
+    .support-modal-faq-backdrop,
+    .similar-faq-modal-backdrop,
+    .category-agencies-modal,
+    .log-modal,
+    .ai-faq-modal,
+    .ai-faq-modal-backdrop,
+    .ai-ticket-modal-backdrop,
+    .ai-link-modal,
+    .agency-intervention-modal,
+    .moderation-reports-modal
+) {
+    background: rgba(15, 23, 42, .48) !important;
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+}
+
+:is(
+    .back .modal,
+    .modal-backdrop .modal,
+    .modal-overlay .modal,
+    #alert-modal .modal,
+    .modal-content:not(.chatbot-detail-modal),
+    .chatbot-detail-modal,
+    .dashboard-collaboration-modal-card,
+    .faq-feedback-modal,
+    .support-modal,
+    .support-modal-faq-modal,
+    .similar-faq-modal,
+    .category-agencies-dialog,
+    .log-modal .modal-content,
+    .ai-faq-modal-dialog,
+    .ai-ticket-modal,
+    .ai-link-dialog,
+    .agency-intervention-modal__panel,
+    .moderation-reports-dialog
+) {
+    border: 1px solid var(--admin-modal-border) !important;
+    border-radius: var(--admin-modal-radius) !important;
+    background: #fff !important;
+    box-shadow: var(--admin-modal-shadow) !important;
+    color: #182438;
+}
+
+:is(
+    .back .modal-header,
+    .modal-content .modal-header,
+    .admin-modal-header,
+    .support-modal-header,
+    .dashboard-collaboration-modal-header,
+    .faq-feedback-modal-header,
+    .ai-faq-modal-header,
+    .ai-link-dialog-head,
+    .agency-intervention-modal__header,
+    .moderation-modal-header
+) {
+    border-bottom: 1px solid #e9edf4 !important;
+    background: #fff !important;
+}
+
+:is(
+    .back .modal-header h2,
+    .modal-content .modal-header h2,
+    .admin-modal-header h2,
+    .support-modal-header h2,
+    .dashboard-collaboration-modal-header h2,
+    .faq-feedback-modal-header h2,
+    .ai-faq-modal-header h2,
+    .ai-link-dialog-head h2,
+    .agency-intervention-modal__header h2,
+    .moderation-modal-header h2
+) {
+    color: #182438 !important;
+    font-weight: 700 !important;
+    letter-spacing: -.02em;
+}
+
+#alert-modal .actions > .btn {
+    min-height: 40px !important;
+    padding: 9px 14px !important;
+    border: 1px solid var(--admin-action-secondary-border) !important;
+    border-radius: 10px !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+}
+
+#alert-modal .actions > .confirm,
+#alert-modal .actions > .warning-btn {
+    border-color: var(--admin-action-primary) !important;
+    background: var(--admin-action-primary) !important;
+    color: #fff !important;
+}
+
+#alert-modal .actions > .confirm:hover:not(:disabled),
+#alert-modal .actions > .warning-btn:hover:not(:disabled) {
+    border-color: var(--admin-action-primary-hover) !important;
+    background: var(--admin-action-primary-hover) !important;
+}
+
+#alert-modal .actions > .cancel {
+    background: #fff !important;
+    color: var(--admin-action-secondary-text) !important;
+}
+
+#alert-modal .actions > .danger-btn {
+    border-color: #efc6cb !important;
+    background: #fff7f7 !important;
+    color: #b42332 !important;
+}
+
+#alert-modal .actions > .success-btn {
+    border-color: #1d8b5d !important;
+    background: #198754 !important;
+    color: #fff !important;
+}
+
+.admin-modal-icon {
+    border-color: #dce7ff !important;
+    background: #eff5ff !important;
+    color: #3767c8 !important;
+}
+
+.admin-modal-eyebrow {
+    color: #7c8aa1 !important;
+    font-weight: 750 !important;
+    letter-spacing: .09em !important;
+}
+
+:is(
+    .back .modal-actions,
+    .back .modal-footer,
+    .modal-content .modal-actions,
+    .modal-content .modal-footer,
+    .support-modal-footer,
+    .dashboard-collaboration-modal-actions,
+    .faq-feedback-modal-footer,
+    .ai-faq-modal-footer,
+    .ai-ticket-modal-actions,
+    .ai-link-dialog-actions,
+    .agency-intervention-modal__footer,
+    .moderation-modal-actions,
+    .moderation-reports-modal-footer
+) > :is(button, a),
+[role="dialog"] footer > :is(button, a) {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    min-height: 40px !important;
+    padding: 9px 14px !important;
+    border: 1px solid var(--admin-action-secondary-border) !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    color: var(--admin-action-secondary-text) !important;
+    font: inherit !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+    line-height: 1.25 !important;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+:is(
+    .back .modal-actions,
+    .back .modal-footer,
+    .modal-content .modal-actions,
+    .modal-content .modal-footer,
+    .support-modal-footer,
+    .dashboard-collaboration-modal-actions,
+    .faq-feedback-modal-footer,
+    .ai-faq-modal-footer,
+    .ai-ticket-modal-actions,
+    .ai-link-dialog-actions,
+    .agency-intervention-modal__footer,
+    .moderation-modal-actions,
+    .moderation-reports-modal-footer
+) > :is(button, a):hover,
+[role="dialog"] footer > :is(button, a):hover {
+    transform: translateY(-1px);
+    border-color: #c4cfdf !important;
+    background: #f7f9fc !important;
+}
+
+:is(
+    .back .modal-actions,
+    .back .modal-footer,
+    .modal-content .modal-actions,
+    .modal-content .modal-footer,
+    .support-modal-footer,
+    .dashboard-collaboration-modal-actions,
+    .faq-feedback-modal-footer,
+    .ai-faq-modal-footer,
+    .ai-ticket-modal-actions,
+    .ai-link-dialog-actions,
+    .agency-intervention-modal__footer,
+    .moderation-modal-actions,
+    .moderation-reports-modal-footer
+) > :is(button, a):focus-visible,
+[role="dialog"] footer > :is(button, a):focus-visible {
+    outline: 3px solid rgba(37, 99, 235, .25) !important;
+    outline-offset: 2px;
+}
+
+:is(
+    .back .modal-actions,
+    .back .modal-footer,
+    .modal-content .modal-actions,
+    .modal-content .modal-footer,
+    .support-modal-footer,
+    .dashboard-collaboration-modal-actions,
+    .faq-feedback-modal-footer,
+    .ai-faq-modal-footer,
+    .ai-ticket-modal-actions,
+    .ai-link-dialog-actions,
+    .agency-intervention-modal__footer,
+    .moderation-modal-actions,
+    .moderation-reports-modal-footer
+) > :is(button, a):disabled,
+[role="dialog"] footer > button:disabled {
+    transform: none !important;
+    box-shadow: none !important;
+    cursor: not-allowed !important;
+    opacity: .58;
+}
+
+:is(
+    .back .modal-actions,
+    .back .modal-footer,
+    .modal-content .modal-actions,
+    .modal-content .modal-footer,
+    .support-modal-footer,
+    .dashboard-collaboration-modal-actions,
+    .faq-feedback-modal-footer,
+    .ai-faq-modal-footer,
+    .ai-ticket-modal-actions,
+    .ai-link-dialog-actions,
+    .agency-intervention-modal__footer,
+    .moderation-modal-actions,
+    .moderation-reports-modal-footer
+) > :is(button[type="submit"], .btn-save, .btn-primary, .support-modal-save, .dashboard-primary-button, .ai-faq-convert-submit, .ai-link-done, [data-modal-primary]),
+[role="dialog"] footer > :is(button[type="submit"], .btn-save, .btn-primary, .support-modal-save, .dashboard-primary-button, .ai-faq-convert-submit, .ai-link-done, [data-modal-primary]) {
+    border-color: var(--admin-action-primary) !important;
+    background: var(--admin-action-primary) !important;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, .16) !important;
+    color: #fff !important;
+}
+
+:is(
+    .back .modal-actions,
+    .back .modal-footer,
+    .modal-content .modal-actions,
+    .modal-content .modal-footer,
+    .support-modal-footer,
+    .dashboard-collaboration-modal-actions,
+    .faq-feedback-modal-footer,
+    .ai-faq-modal-footer,
+    .ai-ticket-modal-actions,
+    .ai-link-dialog-actions,
+    .agency-intervention-modal__footer,
+    .moderation-modal-actions,
+    .moderation-reports-modal-footer
+) > :is(button[type="submit"], .btn-save, .btn-primary, .support-modal-save, .dashboard-primary-button, .ai-faq-convert-submit, .ai-link-done, [data-modal-primary]):hover,
+[role="dialog"] footer > :is(button[type="submit"], .btn-save, .btn-primary, .support-modal-save, .dashboard-primary-button, .ai-faq-convert-submit, .ai-link-done, [data-modal-primary]):hover {
+    border-color: var(--admin-action-primary-hover) !important;
+    background: var(--admin-action-primary-hover) !important;
+    color: #fff !important;
+}
+
+:is(
+    .back .modal-actions,
+    .back .modal-footer,
+    .modal-content .modal-actions,
+    .modal-content .modal-footer,
+    .support-modal-footer,
+    .dashboard-collaboration-modal-actions,
+    .faq-feedback-modal-footer,
+    .ai-faq-modal-footer,
+    .ai-ticket-modal-actions,
+    .ai-link-dialog-actions,
+    .agency-intervention-modal__footer,
+    .moderation-modal-actions,
+    .moderation-reports-modal-footer
+) > :is(.btn-danger, .danger, .danger-btn, .confirm, [data-variant="danger"]),
+[role="dialog"] footer > :is(.btn-danger, .danger, .danger-btn, .confirm, [data-variant="danger"]) {
+    border-color: #efc6cb !important;
+    background: #fff7f7 !important;
+    box-shadow: none !important;
+    color: #b42332 !important;
+}
+
+:is(
+    .back .modal-actions,
+    .back .modal-footer,
+    .modal-content .modal-actions,
+    .modal-content .modal-footer,
+    .support-modal-footer,
+    .dashboard-collaboration-modal-actions,
+    .faq-feedback-modal-footer,
+    .ai-faq-modal-footer,
+    .ai-ticket-modal-actions,
+    .ai-link-dialog-actions,
+    .agency-intervention-modal__footer,
+    .moderation-modal-actions,
+    .moderation-reports-modal-footer
+) > :is(.btn-danger, .danger, .danger-btn, .confirm, [data-variant="danger"]):hover,
+[role="dialog"] footer > :is(.btn-danger, .danger, .danger-btn, .confirm, [data-variant="danger"]):hover {
+    border-color: #e3a9b0 !important;
+    background: #fff0f1 !important;
+    color: #9f1c2b !important;
+}
+
+:is(.modal-close, .close-modal, [data-modal-close], .dashboard-icon-button, .ai-faq-modal-close, .ai-link-close, .agency-intervention-modal__close) {
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    color: #64748b !important;
+}
+
+:is(.modal-close, .close-modal, [data-modal-close], .dashboard-icon-button, .ai-faq-modal-close, .ai-link-close, .agency-intervention-modal__close):hover {
+    border-color: #d3dce9 !important;
+    background: #f6f8fb !important;
+    color: #34435a !important;
+}
+
+@media (max-width: 680px) {
+    :is(.back, .modal-backdrop, .modal-overlay, .ai-faq-modal, .ai-link-modal, .agency-intervention-modal) {
+        box-sizing: border-box;
+        padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) !important;
+    }
+
+    .back > .modal {
+        box-sizing: border-box !important;
+        width: calc(100vw - 20px) !important;
+        max-width: 760px !important;
+        max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+        margin: auto !important;
+        border-radius: 16px !important;
+    }
+
+    .back .modal-header.admin-modal-header {
+        flex-wrap: wrap !important;
+        gap: 10px !important;
+    }
+
+    .back .admin-modal-header .admin-modal-heading {
+        flex: 1 1 100% !important;
+    }
+
+    .back .admin-modal-header .modal-actions {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        gap: 8px !important;
+    }
+
+    #modal-back.back .admin-modal-header .modal-actions > button {
+        min-height: 42px !important;
+    }
+
+    :is(
+        .back .modal-actions,
+        .back .modal-footer,
+        .modal-content .modal-actions,
+        .modal-content .modal-footer,
+        .support-modal-footer,
+        .dashboard-collaboration-modal-actions,
+        .faq-feedback-modal-footer,
+        .ai-faq-modal-footer,
+        .ai-ticket-modal-actions,
+        .ai-link-dialog-actions,
+        .agency-intervention-modal__footer,
+        .moderation-modal-actions,
+        .moderation-reports-modal-footer
+    ) {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+    }
+
+    :is(
+        .back .modal-actions,
+        .back .modal-footer,
+        .modal-content .modal-actions,
+        .modal-content .modal-footer,
+        .support-modal-footer,
+        .dashboard-collaboration-modal-actions,
+        .faq-feedback-modal-footer,
+        .ai-faq-modal-footer,
+        .ai-ticket-modal-actions,
+        .ai-link-dialog-actions,
+        .agency-intervention-modal__footer,
+        .moderation-modal-actions,
+        .moderation-reports-modal-footer
+    ) > :is(button, a),
+    [role="dialog"] footer > :is(button, a) {
+        flex: 1 1 120px !important;
+        min-width: 0 !important;
+        min-height: 42px !important;
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(
+        .back .modal-actions,
+        .back .modal-footer,
+        .modal-content .modal-actions,
+        .modal-content .modal-footer,
+        .support-modal-footer,
+        .dashboard-collaboration-modal-actions,
+        .faq-feedback-modal-footer,
+        .ai-faq-modal-footer,
+        .ai-ticket-modal-actions,
+        .ai-link-dialog-actions,
+        .agency-intervention-modal__footer,
+        .moderation-modal-actions,
+        .moderation-reports-modal-footer
+    ) > :is(button, a) {
+        transition: none !important;
+    }
+}

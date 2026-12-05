@@ -284,7 +284,7 @@
                 <label><span>Instructions <em>required</em></span><textarea name="description" rows="3" maxlength="1000" required placeholder="Explain the specific request and expected outcome..."></textarea></label>
                 <label><span>Due date <em>optional</em></span><input type="datetime-local" name="due_at"></label>
                 <div class="dashboard-collaboration-form-error" id="collaboration-form-error" role="alert" hidden></div>
-                <div class="dashboard-collaboration-modal-actions"><button type="button" class="dashboard-secondary-button" data-close-collaboration-modal>Cancel</button><button type="submit" class="dashboard-primary-button" id="collaboration-submit"><i class="ph-light ph-paper-plane-tilt" aria-hidden="true"></i> Create task</button></div>
+                <div class="dashboard-collaboration-modal-actions"><button type="button" class="dashboard-secondary-button" data-close-collaboration-modal>Cancel</button><button type="submit" class="dashboard-primary-button" id="collaboration-submit">Create</button></div>
             </form>
         </section>
     </div>
