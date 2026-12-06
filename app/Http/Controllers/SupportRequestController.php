@@ -116,7 +116,16 @@ public function index(Request $request)
         $this->ensureSystemAdminMayRespond($ticket);
         abort_unless(!in_array($ticket->status, ['awaiting_confirmation','answered'], true), 409, 'This ticket is awaiting the citizen’s confirmation or has already been resolved.');
         $components=[]; foreach($validated['components'] as $c) { $type=$c['type']; if($type==='text' && trim((string)($c['content']??''))==='') return response()->json(['message'=>'Text responses cannot be empty.'],422); if(in_array($type,['link','qr_code'],true)) { $url=(string)($c['content']??''); if(!filter_var($url,FILTER_VALIDATE_URL)||!in_array(strtolower(parse_url($url,PHP_URL_SCHEME)??''),['http','https'],true)) return response()->json(['message'=>'Links and QR codes must use a valid HTTP or HTTPS URL.'],422); } if(in_array($type,['image','file'],true)&&empty($c['file'])) return response()->json(['message'=>ucfirst($type).' components require a file.'],422); $components[]=['type'=>$type,'content'=>$c['content']??null,'label'=>$c['label']??null,'file'=>$c['file']??null]; }
+        $oldData = $this->buildAuditSnapshot($ticket);
         $response=$responseService->createAndForward($ticket,(int)auth()->id(),(int)$ticket->agency_id,$components);
+        $this->logAction(
+            'forward_support_response',
+            (int) $ticket->id,
+            (int) $ticket->agency_id,
+            $oldData,
+            $this->buildAuditSnapshot($ticket->fresh(), $response),
+            'Forwarded official response for Support Request #' . $ticket->id
+        );
         app(SupportRequestNotificationService::class)->responseCreated($ticket->fresh(), (int) $response->id, (string) (auth()->user()->role ?? 'admin'));
         try { broadcast(new SupportRequestResponseCreated((int)$ticket->user_id,(int)$ticket->id,(int)$response->id,'awaiting_confirmation')); broadcast(new SupportRequestUpdated(id:(int)$ticket->id,action:'response_created',responseId:(int)$response->id,userId:(int)$ticket->user_id)); } catch (\Throwable $e) { \Log::warning('Admin support inbox broadcast failed',['ticket_id'=>$ticket->id,'error'=>$e->getMessage()]); }
         return response()->json(['success'=>true,'message'=>'Official response sent to the citizen.','redirect'=>route('admin.support.requests',['user'=>$ticket->user_id,'agency'=>$ticket->agency_id,'ticket'=>$ticket->id])]);
@@ -1055,30 +1064,52 @@ public function userInquiry($id)
             'question' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 
-        $supportRequest = SupportRequest::query()
-            ->where('id', $id)
-            ->where('user_id', auth()->id())
-            ->lockForUpdate()
-            ->firstOrFail();
+        $supportRequestId = DB::transaction(function () use ($request, $id, $validated) {
+            $supportRequest = SupportRequest::query()
+                ->where('id', $id)
+                ->where('user_id', $request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $hasResponse = $supportRequest->responses()->exists()
-            || filled($supportRequest->answer)
-            || !is_null($supportRequest->answered_at)
-            || $supportRequest->status !== 'pending';
+            $hasResponse = $supportRequest->responses()->exists()
+                || filled($supportRequest->answer)
+                || !is_null($supportRequest->answered_at)
+                || $supportRequest->status !== 'pending';
 
-        if ($hasResponse) {
+            if ($hasResponse) {
+                return null;
+            }
+
+            $oldQuestion = (string) $supportRequest->question;
+            $newQuestion = trim($validated['question']);
+            $supportRequest->question = $newQuestion;
+            $supportRequest->citizen_activity_at = now();
+            $supportRequest->save();
+
+            app(AuditLogService::class)->record(
+                action: 'citizen_update_support_question',
+                page: 'user_inquiries',
+                targetType: 'support_request',
+                targetId: (int) $supportRequest->id,
+                supportRequestId: (int) $supportRequest->id,
+                agencyId: $supportRequest->agency_id ? (int) $supportRequest->agency_id : null,
+                oldValues: ['question' => $oldQuestion],
+                newValues: ['question' => $newQuestion],
+                description: 'Citizen updated Support Request #' . $supportRequest->id,
+            );
+
+            return (int) $supportRequest->id;
+        });
+
+        if ($supportRequestId === null) {
             return response()->json([
                 'success' => false,
                 'message' => 'This ticket can no longer be edited because the agency has responded or started processing it.',
             ], 409);
         }
 
-        $supportRequest->question = trim($validated['question']);
-        $supportRequest->citizen_activity_at = now();
-        $supportRequest->save();
-
         try {
-            event(new SupportRequestUpdated((int) $supportRequest->id, 'question_updated', null, (int) $supportRequest->user_id));
+            event(new SupportRequestUpdated($supportRequestId, 'question_updated', null, (int) $request->user()->id));
         } catch (Throwable $exception) {
             report($exception);
         }
@@ -1086,7 +1117,7 @@ public function userInquiry($id)
         return response()->json([
             'success' => true,
             'message' => 'Your question was updated.',
-            'support_request_id' => $supportRequest->id,
+            'support_request_id' => $supportRequestId,
         ]);
     }
 

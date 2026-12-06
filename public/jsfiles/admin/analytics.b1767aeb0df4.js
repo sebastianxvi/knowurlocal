@@ -91,7 +91,13 @@
     const showTooltip = (host, html, x, y = 12) => {
         const tooltip = ensureTooltip(host);
         tooltip.innerHTML = html;
-        tooltip.style.left = `${Math.max(10, Math.min(90, x))}%`;
+        const chartWidth = host.clientWidth;
+        const halfTooltip = tooltip.offsetWidth / 2;
+        const preferredCenter = (x / 100) * chartWidth;
+        const center = chartWidth >= tooltip.offsetWidth + 16
+            ? Math.max(halfTooltip + 8, Math.min(chartWidth - halfTooltip - 8, preferredCenter))
+            : chartWidth / 2;
+        tooltip.style.left = `${center}px`;
         tooltip.style.top = `${y}px`;
         tooltip.classList.add('is-visible');
         tooltip.setAttribute('aria-hidden', 'false');
@@ -113,7 +119,50 @@
         node.innerHTML = `<i class="ph-light ph-check-circle" aria-hidden="true"></i> Updated ${date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
     };
 
-    const buildTrendChart = (trend) => {
+    const trendGrain = period => period === 'all' || period === '365d' ? 'month' : period === '90d' ? 'week' : 'day';
+
+    const chartTrendBuckets = (trend, period) => {
+        if (period === '365d') {
+            const byMonth = new Map();
+            trend.forEach(item => {
+                const key = String(item.date || '').slice(0, 7);
+                if (!key) return;
+                if (!byMonth.has(key)) {
+                    const [year, month] = key.split('-').map(Number);
+                    byMonth.set(key, { date:`${key}-01`, label:new Intl.DateTimeFormat(undefined, { month:'short', year:'numeric', timeZone:'UTC' }).format(new Date(Date.UTC(year, month - 1, 1))), submitted:0, answered:0 });
+                }
+                const bucket = byMonth.get(key);
+                bucket.submitted += Number(item.submitted || 0);
+                bucket.answered += Number(item.answered || 0);
+            });
+            return [...byMonth.values()];
+        }
+
+        if (period === '90d') {
+            const dateLabel = new Intl.DateTimeFormat(undefined, { month:'short', day:'numeric' });
+            const parseDate = value => {
+                const [year, month, day] = String(value || '').slice(0, 10).split('-').map(Number);
+                return new Date(year || 2000, (month || 1) - 1, day || 1);
+            };
+            const weekly = [];
+            for (let start = 0; start < trend.length; start += 7) {
+                const rows = trend.slice(start, start + 7);
+                const firstDate = parseDate(rows[0]?.date);
+                const lastDate = parseDate(rows[rows.length - 1]?.date);
+                weekly.push({
+                    date: rows[0]?.date,
+                    label: `${dateLabel.format(firstDate)}–${dateLabel.format(lastDate)}`,
+                    submitted: rows.reduce((sum, item) => sum + Number(item.submitted || 0), 0),
+                    answered: rows.reduce((sum, item) => sum + Number(item.answered || 0), 0),
+                });
+            }
+            return weekly;
+        }
+
+        return trend;
+    };
+
+    const buildTrendChart = (trend, period = currentPeriod) => {
         const host = root.querySelector('[data-trend-chart]');
         if (!host || !Array.isArray(trend)) return;
         host.replaceChildren();
@@ -124,97 +173,71 @@
             return;
         }
 
-        const width = 1000;
-        const height = 310;
-        const pad = { top: 28, right: 22, bottom: 42, left: 38 };
-        const innerW = width - pad.left - pad.right;
-        const innerH = height - pad.top - pad.bottom;
-        const maxValue = Math.max(1, ...trend.flatMap(d => [Number(d.submitted || 0), Number(d.answered || 0)]));
-        const x = index => pad.left + (trend.length === 1 ? innerW / 2 : (index / (trend.length - 1)) * innerW);
-        const y = value => pad.top + innerH - (Number(value || 0) / maxValue) * innerH;
-
-const smoothPath = points => {
-        if (points.length < 2) return points.length ? `M ${points[0][0]} ${points[0][1]}` : '';
-        let d = `M ${points[0][0]} ${points[0][1]}`;
-        for (let i = 0; i < points.length - 1; i++) {
-            const p0 = points[i], p1 = points[i + 1];
-            const midX = (p0[0] + p1[0]) / 2;
-            d += ` C ${midX} ${p0[1]}, ${midX} ${p1[1]}, ${p1[0]} ${p1[1]}`;
+        const buckets = chartTrendBuckets(trend, period);
+        if (!buckets.some(item => Number(item.submitted || 0) > 0 || Number(item.answered || 0) > 0)) {
+            host.classList.add('is-empty');
+            host.textContent = 'No request activity is available for this period.';
+            return;
         }
-        return d;
-    };
-        const pointsFor = key => trend.map((d, i) => [x(i), y(d[key])]);
-        const submittedPoints = pointsFor('submitted');
-        const answeredPoints = pointsFor('answered');
-        const area = `${pad.left},${pad.top + innerH} ${submittedPoints.map(point => point.join(',')).join(' ')} ${pad.left + innerW},${pad.top + innerH}`;
+
+        const width = 1000, height = 310;
+        const pad = { top:20, right:18, bottom:42, left:48 };
+        const innerW = width - pad.left - pad.right, innerH = height - pad.top - pad.bottom;
+        const maxValue = Math.max(1, ...buckets.flatMap(item => [Number(item.submitted || 0), Number(item.answered || 0)]));
+        const tickStep = Math.max(1, Math.ceil(maxValue / 4));
+        const axisMax = Math.ceil(maxValue / tickStep) * tickStep;
+        const y = value => pad.top + innerH - (Number(value || 0) / axisMax) * innerH;
+        const slotWidth = innerW / buckets.length;
+        const groupWidth = Math.min(slotWidth * .74, 48);
+        const barGap = Math.min(5, groupWidth * .12);
+        const barWidth = Math.max(1, (groupWidth - barGap) / 2);
+        const xCenter = index => pad.left + slotWidth * (index + .5);
 
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-        svg.setAttribute('role', 'img');
-        svg.setAttribute('aria-label', currentPeriod === 'all' ? 'Monthly support requests received and answered' : 'Daily support requests received and answered');
-        svg.classList.add('analytics-trend-svg');
+        svg.setAttribute('role', 'group');
+        svg.setAttribute('aria-roledescription', 'chart');
+        svg.setAttribute('aria-label', `Grouped column chart of requests submitted and citizen-confirmed resolutions by ${trendGrain(period)}`);
+        svg.classList.add('analytics-demand-svg');
 
-        const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-        defs.innerHTML = `
-            <linearGradient id="trendSubmittedFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-opacity=".18"/><stop offset="100%" stop-opacity="0"/></linearGradient>
-        `;
-        svg.append(defs);
-
-        const grid = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-        grid.classList.add('trend-grid-lines');
-        for (let i = 0; i <= 4; i++) {
-            const value = Math.round((maxValue / 4) * i);
+        for (let value = 0; value <= axisMax; value += tickStep) {
             const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
             const yy = y(value);
             line.setAttribute('x1', pad.left); line.setAttribute('x2', width - pad.right);
             line.setAttribute('y1', yy); line.setAttribute('y2', yy);
-            grid.append(line);
+            line.classList.add('demand-grid-line');
+            svg.append(line);
             const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-            label.setAttribute('x', pad.left - 10); label.setAttribute('y', yy + 4); label.textContent = value;
-            label.classList.add('trend-axis-label');
-            grid.append(label);
+            label.setAttribute('x', pad.left - 10); label.setAttribute('y', yy + 4); label.setAttribute('text-anchor', 'end'); label.textContent = numberFormat.format(value);
+            label.classList.add('demand-axis-label'); svg.append(label);
         }
-        svg.append(grid);
 
-        const areaPath = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-        areaPath.setAttribute('points', area);
-        areaPath.classList.add('trend-area');
-        svg.append(areaPath);
-
-        const submittedLine = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-        submittedLine.setAttribute('points', submittedPoints); submittedLine.classList.add('trend-line', 'submitted');
-        const answeredLine = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-        answeredLine.setAttribute('points', answeredPoints); answeredLine.classList.add('trend-line', 'answered');
-        svg.append(submittedLine, answeredLine);
-
-        const labelEvery = trend.length > 14 ? Math.ceil(trend.length / 7) : 1;
-        trend.forEach((day, index) => {
-            const cx = x(index);
-            const submitted = Number(day.submitted || 0);
-            const answered = Number(day.answered || 0);
+        const labelEvery = Math.max(1, Math.ceil(buckets.length / 8));
+        buckets.forEach((item, index) => {
+            const submitted = Number(item.submitted || 0), answered = Number(item.answered || 0);
+            const center = xCenter(index), startX = center - groupWidth / 2;
             const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-            group.classList.add('trend-point-group');
+            const summary = `${item.label || item.date}. ${numberFormat.format(submitted)} requests submitted; ${numberFormat.format(answered)} citizen-confirmed resolutions.`;
+            group.classList.add('demand-bucket'); group.setAttribute('tabindex', '0'); group.setAttribute('role', 'img'); group.setAttribute('aria-label', summary);
+            const title = document.createElementNS('http://www.w3.org/2000/svg', 'title'); title.textContent = summary; group.append(title);
 
-            [['submitted', submitted, 'submitted'], ['answered', answered, 'answered']].forEach(([key, value, cls]) => {
-                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                circle.setAttribute('cx', cx); circle.setAttribute('cy', y(value)); circle.setAttribute('r', '4.5');
-                circle.classList.add('trend-point', cls);
-                circle.setAttribute('tabindex', '0');
-                circle.setAttribute('aria-label', `${day.label}: ${value} ${key}`);
-                circle.addEventListener('mouseenter', () => showTooltip(host, `<strong>${escapeHtml(day.label || day.date)}</strong><span>Requests received <b>${submitted}</b></span><span>Requests answered <b>${answered}</b></span><em>${submitted - answered > 0 ? `${submitted - answered} more came in than were answered.` : submitted - answered < 0 ? `${Math.abs(submitted - answered)} more were answered than came in.` : 'Received and answered were equal.'}</em>`, (cx / width) * 100));
-                circle.addEventListener('focus', () => showTooltip(host, `<strong>${escapeHtml(day.label || day.date)}</strong><span>Requests received <b>${submitted}</b></span><span>Requests answered <b>${answered}</b></span><em>${submitted - answered > 0 ? `${submitted - answered} more came in than were answered.` : submitted - answered < 0 ? `${Math.abs(submitted - answered)} more were answered than came in.` : 'Received and answered were equal.'}</em>`, (cx / width) * 100));
-                circle.addEventListener('mouseleave', () => hideTooltip(host));
-                circle.addEventListener('blur', () => hideTooltip(host));
-                group.append(circle);
+            [[submitted, 'submitted', startX], [answered, 'answered', startX + barWidth + barGap]].forEach(([value, series, xPos]) => {
+                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                const barHeight = Math.max(0, y(0) - y(value));
+                rect.setAttribute('x', xPos); rect.setAttribute('y', y(value)); rect.setAttribute('width', barWidth); rect.setAttribute('height', barHeight); rect.setAttribute('rx', Math.min(4, barWidth / 3));
+                rect.classList.add('demand-bar', series); group.append(rect);
             });
+
+            const tooltip = `<strong>${escapeHtml(item.label || item.date)}</strong><span>Submitted <b>${numberFormat.format(submitted)}</b></span><span>Resolved <b>${numberFormat.format(answered)}</b></span>`;
+            const show = () => showTooltip(host, tooltip, (center / width) * 100, 12);
+            group.addEventListener('mouseenter', show); group.addEventListener('focus', show);
+            group.addEventListener('mouseleave', () => hideTooltip(host)); group.addEventListener('blur', () => hideTooltip(host));
             svg.append(group);
 
-            if (index % labelEvery === 0 || index === trend.length - 1) {
+            if (index % labelEvery === 0 || index === buckets.length - 1) {
                 const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                label.setAttribute('x', cx); label.setAttribute('y', height - 12); label.setAttribute('text-anchor', 'middle');
-                label.textContent = day.label || '';
-                label.classList.add('trend-date-label');
-                svg.append(label);
+                label.setAttribute('x', center); label.setAttribute('y', height - 12); label.setAttribute('text-anchor', 'middle');
+                label.textContent = item.label || ''; label.classList.add('demand-date-label'); svg.append(label);
             }
         });
 
@@ -294,17 +317,42 @@ const smoothPath = points => {
     const renderMethods = (methods) => {
         const host = root.querySelector('[data-chatbot-method-chart]'); if (!host) return;
         host.replaceChildren();
-        const labels = { semantic:'Meaning-based', similarity:'Similar wording', rule:'Rule-based' };
-        const classes = { semantic:'semantic', similarity:'similarity', rule:'rule' };
-        const entries = Object.keys(labels).map(key => ({ key, label:labels[key], value:Number(methods[key] || 0), className:classes[key] }));
+        const knownMethods = {
+            'ai-semantic': { label:'AI semantic match', className:'semantic', description:'AI selected a published FAQ based on the meaning of the question.' },
+            'ai-semantic-cache': { label:'Cached AI semantic match', className:'semantic-cache', description:'A previously validated semantic FAQ match was reused.' },
+            'dynamic-local-fallback': { label:'Local FAQ fallback', className:'similarity', description:'Local matching selected an FAQ when semantic retrieval did not return one.' },
+            'dynamic-local-fallback-only': { label:'Local fallback only', className:'local-fallback-only', description:'Local matching selected the FAQ in fallback-only mode.' },
+            'semantic': { label:'Semantic match (legacy)', className:'semantic', description:'A historical semantic matcher selected the FAQ.' },
+            'similarity': { label:'Similarity match (legacy)', className:'similarity', description:'A historical similarity matcher selected the FAQ.' },
+            'rule': { label:'Rule-based match (legacy)', className:'rule', description:'A historical matching rule selected the FAQ.' },
+            'not_recorded': { label:'Method not recorded', className:'other', description:'The conversation supplied an FAQ answer, but its matching method was not saved.' },
+        };
+        const entries = Object.entries(methods || {}).map(([key, rawValue]) => {
+            const value = Number(rawValue || 0);
+            const fallbackLabel = key.split(/[-_]+/).filter(Boolean).map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+            const details = knownMethods[key] || { label:fallbackLabel || 'Other method', className:'other', description:'A recorded FAQ matching method.' };
+            return { key, value, ...details };
+        }).filter(entry => entry.value > 0);
         const total = entries.reduce((sum, item) => sum + item.value, 0);
         if (!total) { host.innerHTML = '<div class="analytics-empty">No FAQ matching data has been recorded yet.</div>'; return; }
         entries.forEach(entry => {
             const row = document.createElement('div'); row.className = 'analytics-method-row';
-            row.dataset.tooltip = entry.key === 'semantic' ? `Meaning-based matching: the chatbot understood that the question and FAQ had the same meaning. Used ${numberFormat.format(entry.value)} times (${Math.round((entry.value / total) * 100)}% of recorded matches).` : entry.key === 'similarity' ? `Similar-wording matching: the question closely matched the wording in an FAQ. Used ${numberFormat.format(entry.value)} times (${Math.round((entry.value / total) * 100)}% of recorded matches).` : `Rule-based matching: an older matching rule selected the FAQ. Used ${numberFormat.format(entry.value)} times (${Math.round((entry.value / total) * 100)}% of recorded matches).`;
-            row.innerHTML = `<div class="method-label"><span><i class="legend-dot ${entry.className}"></i>${entry.label}</span><b>${numberFormat.format(entry.value)}</b></div><i class="method-track"><em class="${entry.className}" style="width:${(entry.value / total) * 100}%"></em></i>`;
-            row.addEventListener('mouseenter', () => showTooltip(host, `<strong>${entry.label}</strong><span>${numberFormat.format(entry.value)} FAQ matches</span><em>${entry.key === 'semantic' ? 'Same meaning, even if wording differs.' : entry.key === 'similarity' ? 'Wording was closely related.' : 'Selected by an older matching rule.'}</em>`, 70, 0));
+            const share = Math.round((entry.value / total) * 100);
+            row.dataset.tooltip = `${entry.label}: ${entry.description} Used ${numberFormat.format(entry.value)} times (${share}% of recorded FAQ matches).`;
+            const labelLine = document.createElement('div'); labelLine.className = 'method-label';
+            const label = document.createElement('span');
+            const dot = document.createElement('i'); dot.className = `legend-dot ${entry.className}`;
+            label.append(dot, document.createTextNode(entry.label));
+            const count = document.createElement('b'); count.textContent = numberFormat.format(entry.value);
+            labelLine.append(label, count);
+            const track = document.createElement('i'); track.className = 'method-track';
+            const fill = document.createElement('em'); fill.className = entry.className; fill.style.width = `${(entry.value / total) * 100}%`;
+            track.append(fill); row.append(labelLine, track);
+            row.addEventListener('mouseenter', () => showTooltip(host, `<strong>${escapeHtml(entry.label)}</strong><span>${numberFormat.format(entry.value)} FAQ matches (${share}%)</span><em>${escapeHtml(entry.description)}</em>`, 70, 0));
             row.addEventListener('mouseleave', () => hideTooltip(host));
+            row.addEventListener('focus', () => showTooltip(host, `<strong>${escapeHtml(entry.label)}</strong><span>${numberFormat.format(entry.value)} FAQ matches (${share}%)</span><em>${escapeHtml(entry.description)}</em>`, 70, 0));
+            row.addEventListener('blur', () => hideTooltip(host));
+            row.tabIndex = 0;
             host.append(row);
         });
     };
@@ -385,8 +433,9 @@ const smoothPath = points => {
 
     const setTrendLabels = payload => {
         const label = payload.period_label || (currentPeriod === 'month' ? currentMonth : ({'30d':'30 days','90d':'90 days','365d':'12 months','all':'All time'}[currentPeriod] || '7 days'));
-        const description = root.querySelector('[data-trend-description]'); if (description) description.textContent = `${currentPeriod === 'all' ? 'Monthly' : 'Daily'} requests submitted and answered during ${label}.`;
-        const hint = root.querySelector('[data-trend-hint]'); if (hint) hint.textContent = currentPeriod === 'all' ? 'Hover a point to see the monthly count' : 'Hover a point to see the daily count';
+        const grain = trendGrain(currentPeriod);
+        const description = root.querySelector('[data-trend-description]'); if (description) description.textContent = `Requests submitted and citizen-confirmed resolutions by ${grain} during ${label}.`;
+        const hint = root.querySelector('[data-trend-hint]'); if (hint) hint.textContent = `Hover or focus a bar to compare ${grain} totals`;
     };
 
     const renderAgencyComparison = items => {
@@ -511,8 +560,8 @@ const smoothPath = points => {
         setMetric('evaluation_period_average', m.evaluation_period_average === null || m.evaluation_period_average === undefined ? '—' : `${Number(m.evaluation_period_average).toFixed(1)} / 5`);
         setMetric('evaluation_period_response_rate', `${m.evaluation_period_response_rate ?? 0}%`);
         setNote('response_rate', `${numberFormat.format(m.answered_inquiries || 0)} of ${numberFormat.format(m.total_inquiries || 0)} requests are answered`);
-        setNote('faq_answer_rate', `${numberFormat.format(m.faq_answered || 0)} questions answered from saved FAQs`);
-        setNote('fallback_rate', `${numberFormat.format(m.fallback_questions || 0)} questions without a matching FAQ`);
+        setNote('faq_answer_rate', `${numberFormat.format(m.faq_answered || 0)} FAQ answers from ${numberFormat.format(m.knowledge_questions || 0)} FAQ lookups`);
+        setNote('fallback_rate', `${numberFormat.format(m.fallback_questions || 0)} of ${numberFormat.format(m.knowledge_questions || 0)} FAQ lookups had no verified answer`);
         setNote('complete_agencies', `of ${numberFormat.format(m.total_agencies || 0)} active agencies`);
         setNote('incomplete_faqs', `${numberFormat.format(m.complete_faqs || 0)} complete of ${numberFormat.format(m.total_faqs || 0)}`);
         buildTrendChart(state.trend);
@@ -574,6 +623,7 @@ const smoothPath = points => {
 
     animateInitialMetrics();
     setPeriodControls(currentPeriod, currentMonth);
+    setTrendLabels({ period_label: root.dataset.analyticsPeriodLabel });
     buildTrendChart(state.trend);
     renderEvaluationRatings(state.evaluationRatings);
     renderEvaluationTrend(state.evaluationTrend);

@@ -179,16 +179,6 @@ function closeModal(){
 }
 window.closeModal = closeModal;
 
-// ================= CLOSE WHEN CLICKING BACKDROP =================
-modalBack.addEventListener('click', (e) => {
-
-    if(e.target === modalBack){
-        closeModal();
-    }
-
-});
-
-
 // ================= COLOR PICKER =================
 
 const colorInput =
@@ -587,10 +577,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     closeButton.addEventListener('click', close);
-
-    modal.addEventListener('click', (event) => {
-        if (event.target === modal) close();
-    });
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && modal.classList.contains('active')) close();

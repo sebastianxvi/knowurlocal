@@ -2560,25 +2560,6 @@ resetTextareaHeights();
 
 
     /*
-     * Clicking the backdrop closes the modal.
-     */
-    modal.addEventListener(
-        "click",
-        e => {
-
-            if (
-                e.target === modal
-            ) {
-
-                closeFaqModal();
-
-            }
-
-        }
-    );
-
-
-    /*
      * Escape also closes the modal.
      */
     document.addEventListener(

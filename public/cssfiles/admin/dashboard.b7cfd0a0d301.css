@@ -33,10 +33,15 @@
 .dashboard-hero {
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 24px;
     margin-bottom: 20px;
     padding: 2px 0;
+}
+
+.dashboard-hero > .admin-export-menu {
+    align-self: flex-end;
+    margin-left: auto;
 }
 
 .dashboard-hero-copy {

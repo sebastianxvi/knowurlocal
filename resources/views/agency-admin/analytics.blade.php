@@ -3,26 +3,31 @@
 @section('page-title', 'Agency Analytics')
 @section('page-subtitle', 'Understand service demand and the requests your agency handles')
 @push('styles')
-<link rel="stylesheet" href="{{ asset('cssfiles/admin/analytics.1bf36762c2fe.css') }}">
-<link rel="stylesheet" href="{{ asset('cssfiles/agency-admin/analytics.dfe2d9192077.css') }}">
+<link rel="stylesheet" href="{{ asset('cssfiles/admin/analytics.1bf36762c2fe.css') }}?v={{ filemtime(public_path('cssfiles/admin/analytics.1bf36762c2fe.css')) }}">
+<link rel="stylesheet" href="{{ asset('cssfiles/agency-admin/analytics.dfe2d9192077.css') }}?v={{ filemtime(public_path('cssfiles/agency-admin/analytics.dfe2d9192077.css')) }}">
 @endpush
 @section('content')
+@php
+    if (in_array($period, ['all', '365d'], true)) {
+        $chartGrain = 'month';
+    } elseif ($period === '90d') {
+        $chartGrain = 'week';
+    } else {
+        $chartGrain = 'day';
+    }
+@endphp
 <div class="analytics-page agency-analytics-page"
      data-analytics-root
      data-analytics-url="{{ route('agency-admin.analytics.data') }}"
      data-analytics-current-period="{{ $period }}"
      data-analytics-current-month="{{ $selectedMonth }}"
+     data-analytics-period-label="{{ $periodLabel }}"
      data-analytics-initial-trend='@json($trend)'
      data-analytics-initial-status='@json($statusCounts)'
      data-analytics-initial-evaluation-ratings='@json($evaluationRatingDistribution)'
      data-analytics-initial-evaluation-trend='@json($evaluationTrend)'
      >
     <header class="analytics-header">
-        <div class="analytics-header-copy">
-            <span class="analytics-eyebrow">Agency operations</span>
-            <h2>{{ $agency->name ?? 'Your agency' }} at a glance.</h2>
-            <p>Monitor incoming citizen requests, track the current queue, and identify recurring questions that could be answered through public FAQs.</p>
-        </div>
         <div class="analytics-header-actions">
             <span class="analytics-updated" data-last-updated><i class="ph-light ph-clock-counter-clockwise" aria-hidden="true"></i> Snapshot loaded just now</span>
             <details class="analytics-export-menu">
@@ -40,12 +45,12 @@
         <article class="analytics-kpi" data-tooltip="All non-deleted support requests recorded for this agency."><div class="analytics-kpi-icon"><i class="ph-light ph-chat-circle-text"></i></div><div><span>Support requests</span><strong data-metric="total">{{ number_format($total) }}</strong><small>All-time agency volume</small></div></article>
         <article class="analytics-kpi is-warm" data-tooltip="Requests waiting for your agency to respond or follow up. Requests awaiting citizen confirmation are excluded."><div class="analytics-kpi-icon"><i class="ph-light ph-hourglass-medium"></i></div><div><span>Needs attention</span><strong data-metric="needs_attention">{{ number_format($openCount) }}</strong><small>Current open workload</small></div></article>
         <article class="analytics-kpi is-good" data-tooltip="Requests currently marked answered after citizen confirmation."><div class="analytics-kpi-icon"><i class="ph-light ph-check-circle"></i></div><div><span>Resolution share</span><strong data-metric="response_rate">{{ $responseRate }}%</strong><small data-metric-note="resolved">{{ number_format((int)($statusCounts['answered'] ?? 0)) }} of {{ number_format($total) }} requests</small></div></article>
-        <article class="analytics-kpi" data-tooltip="FAQs published for this agency and available to citizens."><div class="analytics-kpi-icon"><i class="ph-light ph-book-open-text"></i></div><div><span>Published FAQs</span><strong data-metric="faq_count">{{ number_format($faqCount) }}</strong><small>Public information coverage</small></div></article>
+        <article class="analytics-kpi" data-tooltip="Average time from a support request being submitted to the first official reply sent by your agency. This covers requests created during the selected period that received a reply."><div class="analytics-kpi-icon"><i class="ph-light ph-timer"></i></div><div><span>Average first reply</span><strong data-metric="average_response_time">{{ $firstResponseTime ?? '—' }}</strong><small data-metric-note="first_response">{{ number_format($firstResponseSampleSize) }} of {{ number_format($periodRequestCount) }} requests received a reply ({{ $firstResponseCoverage }}%)</small></div></article>
     </section>
 
     <section class="analytics-panel analytics-trend-panel">
         <div class="analytics-panel-head">
-            <div><span class="analytics-eyebrow">Citizen demand</span><h3>How many requests are coming in?</h3><p data-trend-description>Requests submitted and citizen-confirmed resolutions during {{ $periodLabel }}. {{ $period === 'all' ? 'All-time activity is grouped by month.' : 'The chart shows daily activity.' }}</p></div>
+            <div><span class="analytics-eyebrow">Citizen demand</span><h3>How many requests are coming in?</h3><p data-trend-description>Requests submitted and citizen-confirmed resolutions by {{ $chartGrain }} during {{ $periodLabel }}.</p></div>
             <div class="analytics-period-controls">
                 <div class="analytics-range-tabs" role="tablist" aria-label="Trend period">
                     <button type="button" class="analytics-range-tab {{ $period === '7d' ? 'is-active' : '' }}" data-analytics-period="7d" role="tab" aria-selected="{{ $period === '7d' ? 'true' : 'false' }}">7 days</button>
@@ -65,8 +70,8 @@
             <div class="analytics-period-total" data-tooltip="Requests that citizens confirmed as resolved during the selected period."><strong data-metric="period_answered">{{ number_format(collect($trend)->sum('answered')) }}</strong><span>confirmed resolved during period</span></div>
         </div>
         <div class="analytics-line-chart" data-trend-chart aria-label="Agency support request trend chart"></div>
-        <div class="analytics-chart-footer"><div class="analytics-legend"><span><i class="legend-dot submitted"></i> Submitted</span><span><i class="legend-dot answered"></i> Citizen-confirmed resolved</span></div><span class="analytics-chart-hint" data-trend-hint><i class="ph-light ph-cursor-click" aria-hidden="true"></i> {{ $period === "all" ? "Hover a point to see the monthly count" : "Hover a point to see the daily count" }}</span></div>
-        <p class="analytics-scope-note">The selected period updates request activity and citizen satisfaction. The top summary cards show all-time or current agency totals.</p>
+        <div class="analytics-chart-footer"><div class="analytics-legend"><span><i class="legend-dot submitted"></i> Submitted</span><span><i class="legend-dot answered"></i> Citizen-confirmed resolved</span></div><span class="analytics-chart-hint" data-trend-hint><i class="ph-light ph-cursor-click" aria-hidden="true"></i> Hover or focus a bar to compare {{ $chartGrain }} totals</span></div>
+        <p class="analytics-scope-note">The selected period updates request activity, citizen satisfaction, and average first reply. Other summary cards show current or all-time agency totals.</p>
     </section>
 
     <section class="analytics-panel analytics-satisfaction-panel agency-satisfaction-panel">
@@ -153,5 +158,5 @@
 </div>
 @endsection
 @push('scripts')
-<script src="{{ asset('jsfiles/agency-admin/analytics.ef4ff6c6ec48.js') }}" defer></script>
+<script src="{{ asset('jsfiles/agency-admin/analytics.ef4ff6c6ec48.js') }}?v={{ filemtime(public_path('jsfiles/agency-admin/analytics.ef4ff6c6ec48.js')) }}" defer></script>
 @endpush

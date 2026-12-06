@@ -69,10 +69,14 @@
     <h2 class="section-title">Which agencies receive the most requests?</h2>
     <p class="section-subtitle">Request totals for {{ $periodLabel }}. A higher number means more demand, not better or worse agency performance.</p>
     @if($topSupportAgencies->isNotEmpty())
-        @php($maxAgencyRequests = max(1, (int) $topSupportAgencies->max('request_count')))
+        @php
+            $maxAgencyRequests = max(1, (int) $topSupportAgencies->max('request_count'));
+        @endphp
         <table class="bar-table">
             @foreach($topSupportAgencies as $item)
-                @php($barWidth = min(100, round(((int) $item->request_count / $maxAgencyRequests) * 100)))
+                @php
+                    $barWidth = min(100, round(((int) $item->request_count / $maxAgencyRequests) * 100));
+                @endphp
                 <tr>
                     <td class="bar-name">{{ $item->agency?->agency_name ?? 'Unassigned agency' }}</td>
                     <td><div class="bar-track"><div class="bar-fill" style="width:{{ $barWidth }}%"></div></div></td>
@@ -130,25 +134,45 @@
 <section class="section">
     <div class="section-kicker">Chatbot & FAQ health</div>
     <h2 class="section-title">Is the chatbot finding useful answers?</h2>
-    <p class="section-subtitle">All-time figures show how often the chatbot can answer from the published FAQ knowledge base and where information may be missing.</p>
+    <p class="section-subtitle">All-time figures separate FAQ retrieval from clarification, agency-directory, and scope-check outcomes. FAQ misses include no-match fallbacks, errors, and historical wrong-agency outcomes.</p>
     <table class="metric-table"><tr>
         <td class="metric-cell metric-cell-purple"><div class="metric-label">Chatbot questions</div><div class="metric-value purple">{{ number_format($totalChatbotInteractions) }}</div><div class="metric-note">Total conversations recorded</div></td>
-        <td class="metric-cell metric-cell-green"><div class="metric-label">Answered from FAQs</div><div class="metric-value green">{{ $faqAnswerRate }}%</div><div class="metric-note">{{ number_format($faqAnswered) }} questions were answered using an FAQ</div></td>
-        <td class="metric-cell metric-cell-amber"><div class="metric-label">No matching FAQ</div><div class="metric-value amber">{{ $fallbackRate }}%</div><div class="metric-note">{{ number_format($fallbackQuestions) }} questions had no suitable FAQ match</div></td>
+        <td class="metric-cell metric-cell-green"><div class="metric-label">FAQ answer coverage</div><div class="metric-value green">{{ $faqAnswerRate }}%</div><div class="metric-note">{{ number_format($faqAnswered) }} FAQ answers from {{ number_format($knowledgeQuestions) }} FAQ lookups</div></td>
+        <td class="metric-cell metric-cell-amber"><div class="metric-label">FAQ lookup without verified answer</div><div class="metric-value amber">{{ $fallbackRate }}%</div><div class="metric-note">{{ number_format($faqMisses) }} of {{ number_format($knowledgeQuestions) }} FAQ lookups</div></td>
         <td class="metric-cell metric-cell-blue"><div class="metric-label">Needed clarification</div><div class="metric-value blue">{{ number_format($clarificationQuestions) }}</div><div class="metric-note">Questions where more context was needed</div></td>
     </tr></table>
 
-    <div class="section-subtitle" style="margin-top:9px;margin-bottom:4px;">How the chatbot found the FAQ</div>
-    @php($matchTotal = max(1, $semanticMatches + $similarityMatches + $ruleMatches))
-    <table class="bar-table">
-        @php($semanticWidth = round(($semanticMatches / $matchTotal) * 100))
-        <tr><td class="bar-name">Meaning-based match</td><td><div class="bar-track"><div class="bar-fill bar-fill-purple" style="width:{{ $semanticWidth }}%"></div></div></td><td class="bar-value">{{ number_format($semanticMatches) }}</td></tr>
-        @php($similarityWidth = round(($similarityMatches / $matchTotal) * 100))
-        <tr><td class="bar-name">Similar wording</td><td><div class="bar-track"><div class="bar-fill" style="width:{{ $similarityWidth }}%"></div></div></td><td class="bar-value">{{ number_format($similarityMatches) }}</td></tr>
-        @php($ruleWidth = round(($ruleMatches / $matchTotal) * 100))
-        <tr><td class="bar-name">Rule-based match</td><td><div class="bar-track"><div class="bar-fill bar-fill-amber" style="width:{{ $ruleWidth }}%"></div></div></td><td class="bar-value">{{ number_format($ruleMatches) }}</td></tr>
+    <table class="status-row">
+        <tr><td>Answered from the agency directory</td><td>{{ number_format($agencyDirectoryAnswers) }}</td></tr>
+        <tr><td>Too broad or outside the system's scope</td><td class="amber">{{ number_format($scopeRejectedQuestions) }}</td></tr>
+        <tr><td>Logged chatbot errors</td><td class="amber">{{ number_format($chatbotErrors) }}</td></tr>
     </table>
-    <div class="callout"><strong>Meaning-based match:</strong> the question and FAQ can use different words but still mean the same thing. <strong>Similar wording:</strong> the question closely resembles the FAQ wording. <strong>Rule-based:</strong> a predefined matching rule selected the FAQ.</div>
+
+    <div class="section-subtitle" style="margin-top:9px;margin-bottom:4px;">How answered FAQ lookups were matched</div>
+    @php
+        $matchTotal = max(1, array_sum($chatbotMatchMethods));
+        $chatbotMethodLabels = [
+            'ai-semantic' => 'AI semantic match',
+            'ai-semantic-cache' => 'Cached AI semantic match',
+            'dynamic-local-fallback' => 'Local FAQ fallback',
+            'dynamic-local-fallback-only' => 'Local fallback only',
+            'semantic' => 'Semantic match (legacy)',
+            'similarity' => 'Similarity match (legacy)',
+            'rule' => 'Rule-based match (legacy)',
+            'not_recorded' => 'Method not recorded',
+        ];
+    @endphp
+    <table class="bar-table">
+        @forelse($chatbotMatchMethods as $method => $count)
+            @php
+                $methodWidth = round(($count / $matchTotal) * 100);
+            @endphp
+            <tr><td class="bar-name">{{ $chatbotMethodLabels[$method] ?? \Illuminate\Support\Str::headline($method) }}</td><td><div class="bar-track"><div class="bar-fill {{ str_contains($method, 'fallback') || $method === 'similarity' ? '' : 'bar-fill-purple' }}" style="width:{{ $methodWidth }}%"></div></div></td><td class="bar-value">{{ number_format($count) }}</td></tr>
+        @empty
+            <tr><td colspan="3">No answered FAQ matching methods have been recorded.</td></tr>
+        @endforelse
+    </table>
+    <div class="callout">Direct agency-directory answers are counted separately from FAQ retrieval. Matching methods include the current AI semantic/cache and local fallback paths, as well as historical methods still present in the logs.</div>
 </section>
 
 <section class="section">

@@ -7,6 +7,7 @@ use App\Models\AgencyEvaluation;
 use App\Models\AgencyEvaluationModerationLog;
 use App\Models\AgencyEvaluationReport;
 use App\Models\AgencyEvaluationResponse;
+use App\Services\AuditLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -48,21 +49,59 @@ class AgencyEvaluationManagementController extends Controller
             'details' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $report = AgencyEvaluationReport::firstOrCreate(
-            ['agency_evaluation_id' => $evaluation->id, 'reporter_id' => $request->user()->id],
-            ['reason' => $validated['reason'], 'details' => trim((string) ($validated['details'] ?? '')) ?: null, 'status' => 'pending']
-        );
+        [$report, $wasCreated] = DB::transaction(function () use ($request, $agency, $evaluation, $validated) {
+            $report = AgencyEvaluationReport::firstOrCreate(
+                ['agency_evaluation_id' => $evaluation->id, 'reporter_id' => $request->user()->id],
+                ['reason' => $validated['reason'], 'details' => trim((string) ($validated['details'] ?? '')) ?: null, 'status' => 'pending']
+            );
+            $wasCreated = $report->wasRecentlyCreated;
+            $oldValues = null;
+            $action = $wasCreated ? 'report_agency_evaluation' : null;
 
-        if (!$report->wasRecentlyCreated && $report->status === 'pending') {
-            $report->update([
-                'reason' => $validated['reason'],
-                'details' => trim((string) ($validated['details'] ?? '')) ?: null,
-            ]);
-        }
+            if (!$wasCreated && $report->status === 'pending') {
+                $oldReason = (string) $report->reason;
+                $newReason = (string) $validated['reason'];
+                $newDetails = trim((string) ($validated['details'] ?? '')) ?: null;
+                $detailsChanged = (string) ($report->details ?? '') !== (string) ($newDetails ?? '');
+                if ($oldReason !== $newReason || $detailsChanged) {
+                    $oldValues = [
+                        'reason' => $oldReason,
+                        'details_present' => filled($report->details),
+                        'status' => (string) $report->status,
+                    ];
+                    $action = 'update_agency_evaluation_report';
+                }
+                $report->update([
+                    'reason' => $newReason,
+                    'details' => $newDetails,
+                ]);
+            }
+
+            if ($action !== null) {
+                app(AuditLogService::class)->record(
+                    action: $action,
+                    page: 'agency_evaluations',
+                    targetType: 'agency_evaluation',
+                    targetId: (int) $evaluation->id,
+                    agencyId: (int) $agency->id,
+                    oldValues: $oldValues,
+                    newValues: [
+                        'reason' => (string) $report->reason,
+                        'details_present' => filled($report->details),
+                        'status' => (string) $report->status,
+                    ],
+                    description: ($wasCreated ? 'Reported' : 'Updated a report for') . ' Agency Evaluation #' . $evaluation->id,
+                );
+            }
+
+            return [$report, $wasCreated];
+        });
 
         return response()->json([
-            'message' => $report->wasRecentlyCreated ? 'Thank you. Your report has been submitted for review.' : 'You have already reported this evaluation.',
-        ], $report->wasRecentlyCreated ? 201 : 200);
+            'message' => $wasCreated
+                ? 'Thank you. Your report has been submitted for review.'
+                : 'You have already reported this evaluation.',
+        ], $wasCreated ? 201 : 200);
     }
 
     public function agencyIndex(Request $request)
@@ -222,21 +261,55 @@ class AgencyEvaluationManagementController extends Controller
                 // When an agency administrator is assigned or becomes inactive,
                 // the newly authorized responder may take over the single official
                 // response without creating a competing public thread.
+                $oldValues = [
+                    'body' => (string) $existing->body,
+                    'responder_role' => (string) $existing->responder_role,
+                ];
                 $existing->update([
                     'body' => trim($validated['body']),
                     'responder_id' => $request->user()->id,
                     'responder_role' => $request->user()->role,
                 ]);
+
+                app(AuditLogService::class)->record(
+                    action: 'update_evaluation_response',
+                    page: 'agency_evaluations',
+                    targetType: 'agency_evaluation',
+                    targetId: (int) $evaluation->id,
+                    agencyId: (int) $agency->id,
+                    oldValues: $oldValues,
+                    newValues: [
+                        'body' => (string) $existing->body,
+                        'responder_role' => (string) $existing->responder_role,
+                    ],
+                    description: 'Updated official response to Agency Evaluation #' . $evaluation->id,
+                );
+
                 return $existing;
             }
 
             $responseWasCreated = true;
-            return AgencyEvaluationResponse::create([
+            $createdResponse = AgencyEvaluationResponse::create([
                 'agency_evaluation_id' => $evaluation->id,
                 'responder_id' => $request->user()->id,
                 'responder_role' => $request->user()->role,
                 'body' => trim($validated['body']),
             ]);
+
+            app(AuditLogService::class)->record(
+                action: 'create_evaluation_response',
+                page: 'agency_evaluations',
+                targetType: 'agency_evaluation',
+                targetId: (int) $evaluation->id,
+                agencyId: (int) $agency->id,
+                newValues: [
+                    'body' => (string) $createdResponse->body,
+                    'responder_role' => (string) $createdResponse->responder_role,
+                ],
+                description: 'Published official response to Agency Evaluation #' . $evaluation->id,
+            );
+
+            return $createdResponse;
         });
 
         // Only the first official response should trigger the "agency responded"
@@ -268,7 +341,26 @@ class AgencyEvaluationManagementController extends Controller
 
         // Current authorized response owners may remove the single official
         // response; this also supports an assignment change without orphaning it.
-        $response->delete();
+        DB::transaction(function () use ($request, $agency, $evaluation, $response) {
+            $lockedResponse = AgencyEvaluationResponse::whereKey($response->id)->lockForUpdate()->firstOrFail();
+            $oldValues = [
+                'body' => (string) $lockedResponse->body,
+                'responder_role' => (string) $lockedResponse->responder_role,
+            ];
+            $lockedResponse->delete();
+
+            app(AuditLogService::class)->record(
+                action: 'delete_evaluation_response',
+                page: 'agency_evaluations',
+                targetType: 'agency_evaluation',
+                targetId: (int) $evaluation->id,
+                agencyId: (int) $agency->id,
+                oldValues: $oldValues,
+                newValues: ['response' => 'deleted'],
+                description: 'Deleted official response to Agency Evaluation #' . $evaluation->id,
+            );
+        });
+
         return back()->with('success', 'Official response removed.');
     }
 
@@ -398,6 +490,8 @@ class AgencyEvaluationManagementController extends Controller
                 ->where('status', 'pending')
                 ->lockForUpdate()
                 ->get();
+            $oldEvaluationStatus = (string) $lockedEvaluation->status;
+            $wasTrashed = $lockedEvaluation->trashed();
             $note = trim((string) ($validated['reason'] ?? '')) ?: null;
             if ($action === 'delete' && $note === null) {
                 abort(422, 'Please provide a reason for removing this evaluation.');
@@ -457,6 +551,40 @@ class AgencyEvaluationManagementController extends Controller
                     'evaluation_deleted' => $lockedEvaluation->trashed(),
                 ],
             ]);
+
+            $actionCode = match ($action) {
+                'dismiss' => 'dismiss_evaluation_reports',
+                'hide' => 'hide_agency_evaluation',
+                'restore' => 'restore_agency_evaluation',
+                'delete' => 'remove_agency_evaluation',
+            };
+            $reportResult = match ($action) {
+                'dismiss', 'restore' => 'dismissed',
+                'delete' => 'actioned',
+                default => 'pending',
+            };
+            $freshEvaluation = $lockedEvaluation->fresh();
+
+            app(AuditLogService::class)->record(
+                action: $actionCode,
+                page: 'admin_evaluation_moderation',
+                targetType: 'agency_evaluation',
+                targetId: (int) $lockedEvaluation->id,
+                agencyId: $lockedEvaluation->agency_id ? (int) $lockedEvaluation->agency_id : null,
+                oldValues: [
+                    'status' => $oldEvaluationStatus,
+                    'deleted' => $wasTrashed,
+                    'pending_reports' => $pendingReports->count(),
+                ],
+                newValues: [
+                    'status' => (string) $freshEvaluation->status,
+                    'deleted' => $lockedEvaluation->trashed(),
+                    'reports' => $reportResult,
+                    'report_count' => $pendingReports->count(),
+                ],
+                description: 'Moderated Agency Evaluation #' . $lockedEvaluation->id
+                    . ($note ? '. ' . $note : ''),
+            );
 
             return [$lockedEvaluation->fresh()->load('agency'), $moderationLog];
         });

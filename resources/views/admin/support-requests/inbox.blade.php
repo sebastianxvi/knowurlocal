@@ -538,7 +538,7 @@
                             <i class="ph ph-book-open-text" aria-hidden="true"></i> Add to FAQ
                         </button>
                         <div class="ai-faq-modal" id="ai-faq-modal-{{ $selectedTicket->id }}" aria-hidden="true">
-                            <div class="ai-faq-modal-backdrop" data-faq-modal-close></div>
+                            <div class="ai-faq-modal-backdrop"></div>
                             <section class="ai-faq-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="ai-faq-modal-title-{{ $selectedTicket->id }}">
                                 <header class="ai-faq-modal-header">
                                     <div><span class="ai-faq-modal-eyebrow">SUPPORT TICKET #{{ $selectedTicket->id }}</span><h2 id="ai-faq-modal-title-{{ $selectedTicket->id }}">Add response to FAQ</h2></div>
@@ -1066,7 +1066,6 @@ const channelName=isAgencyAdmin
  const close=()=>{modal.hidden=true;document.body.style.overflow='';opener?.focus()};
  opener?.addEventListener('click',open);
  closer?.addEventListener('click',close);
- modal.addEventListener('click',e=>{if(e.target===modal)close()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close()});
  if(@json($errors->has('reason')))open();
  document.querySelectorAll('.ai-ticket-actions').forEach(menu=>document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.open=false}));
@@ -1074,7 +1073,7 @@ const channelName=isAgencyAdmin
 </script>
 <script src="{{ asset('jsfiles/public_user/qrcode-core.js') }}?v={{ file_exists(public_path('jsfiles/public_user/qrcode-core.js')) ? filemtime(public_path('jsfiles/public_user/qrcode-core.js')) : time() }}"></script>
 <script>
-(()=>{const modal=document.querySelector('[data-ai-image-lightbox]');if(!modal)return;const image=modal.querySelector('[data-ai-image-preview]'),close=modal.querySelector('[data-ai-image-close]');const hide=()=>{modal.classList.remove('is-open');image.removeAttribute('src');document.body.style.overflow='';};document.addEventListener('click',e=>{const trigger=e.target.closest('.ai-response-image-trigger[data-image-url]');if(trigger){image.hidden=false;const fallback=modal.querySelector('.ai-image-lightbox-placeholder');if(fallback)fallback.hidden=true;image.src=trigger.dataset.imageUrl;image.alt=trigger.querySelector('img')?.alt||'Expanded attachment preview';modal.classList.add('is-open');document.body.style.overflow='hidden';close.focus();}});close.addEventListener('click',hide);modal.addEventListener('click',e=>{if(e.target===modal)hide();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))hide();});})();
+(()=>{const modal=document.querySelector('[data-ai-image-lightbox]');if(!modal)return;const image=modal.querySelector('[data-ai-image-preview]'),close=modal.querySelector('[data-ai-image-close]');const hide=()=>{modal.classList.remove('is-open');image.removeAttribute('src');document.body.style.overflow='';};document.addEventListener('click',e=>{const trigger=e.target.closest('.ai-response-image-trigger[data-image-url]');if(trigger){image.hidden=false;const fallback=modal.querySelector('.ai-image-lightbox-placeholder');if(fallback)fallback.hidden=true;image.src=trigger.dataset.imageUrl;image.alt=trigger.querySelector('img')?.alt||'Expanded attachment preview';modal.classList.add('is-open');document.body.style.overflow='hidden';close.focus();}});close.addEventListener('click',hide);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))hide();});})();
 </script>
 <script>
 (()=>{
@@ -1122,7 +1121,6 @@ const channelName=isAgencyAdmin
   const closeLink=()=>{linkModal.hidden=true;linkUrl.value='';linkLabel.value='';linkError.hidden=true;document.body.style.overflow='';form.querySelector(`[data-open-link-modal][data-link-mode="${linkMode}"]`)?.focus()};
   form.querySelectorAll('[data-open-link-modal]').forEach(button=>button.addEventListener('click',()=>openLink(button.dataset.linkMode||'link',button)));
   linkModal.querySelectorAll('[data-close-link-modal]').forEach(button=>button.addEventListener('click',closeLink));
-  linkModal.addEventListener('click',e=>{if(e.target===linkModal)closeLink()});
   linkModal.querySelector('[data-save-link]').addEventListener('click',()=>{
     let url;try{url=new URL(linkUrl.value.trim());if(!['http:','https:'].includes(url.protocol))throw Error()}catch{linkError.hidden=false;linkUrl.focus();return}
     if(attachmentCount>=9){linkError.textContent='A response can contain up to 10 items including the message.';linkError.hidden=false;return}

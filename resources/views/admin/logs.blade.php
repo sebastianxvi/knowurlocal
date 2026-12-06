@@ -38,9 +38,28 @@
 
 <div class="logs-page">
 
+    @include('admin.components.status-tabs', [
+        'ariaLabel' => 'Activity log actor',
+        'tabs' => [
+            [
+                'href' => route('admin.logs', array_merge(request()->except('page'), ['role' => 'admin'])),
+                'label' => 'Admin',
+                'icon' => 'ph-shield-check',
+                'active' => $role === 'admin',
+            ],
+            [
+                'href' => route('admin.logs', array_merge(request()->except('page'), ['role' => 'user'])),
+                'label' => 'User',
+                'icon' => 'ph-user',
+                'active' => $role === 'user',
+            ],
+        ],
+    ])
+
     <!-- FILTER -->
     <section class="support-filter-toolbar admin-filter-toolbar" aria-label="Activity log filters">
-        <form method="GET" class="support-filter-form">
+        <form method="GET" action="{{ route('admin.logs') }}" class="support-filter-form">
+            <input type="hidden" name="role" value="{{ $role }}">
             <div class="support-filter-field support-search-field">
                 <label for="logs-search" class="sr-only">Search logs</label>
                 <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
@@ -91,31 +110,12 @@
                 </select>
             </div>
 
-            <input type="hidden" name="role" value="{{ request('role') }}">
-
             <button type="submit" class="support-filter-submit admin-icon-button" aria-label="Apply filters" title="Apply filters">
                 <i class="ph-light ph-sliders-horizontal" aria-hidden="true"></i>
                 <span class="sr-only">Filter</span>
             </button>
         </form>
 
-        <nav class="support-dataset-tabs admin-filter-tabs" aria-label="Activity log actor">
-            <a href="{{ route('admin.logs', array_merge(request()->all(), ['role' => ''])) }}"
-               class="support-dataset-tab {{ request('role') == '' ? 'is-active' : '' }}"
-               aria-current="{{ request('role') == '' ? 'page' : 'false' }}">
-                <span>All</span>
-            </a>
-            <a href="{{ route('admin.logs', array_merge(request()->all(), ['role' => 'admin'])) }}"
-               class="support-dataset-tab {{ request('role') == 'admin' ? 'is-active' : '' }}"
-               aria-current="{{ request('role') == 'admin' ? 'page' : 'false' }}">
-                <span>Admin</span>
-            </a>
-            <a href="{{ route('admin.logs', array_merge(request()->all(), ['role' => 'user'])) }}"
-               class="support-dataset-tab {{ request('role') == 'user' ? 'is-active' : '' }}"
-               aria-current="{{ request('role') == 'user' ? 'page' : 'false' }}">
-                <span>User</span>
-            </a>
-        </nav>
     </section>
 
     <!-- TABLE -->
@@ -176,24 +176,30 @@
                     data-group="{{ $log->action_group }}"
                 >
 
+                    @php
+                        $actorRole = $log->role ?? 'user';
+                        $actorRoleLabel = match ($actorRole) {
+                            'agency_admin' => 'Agency Admin',
+                            'superadmin' => 'Superadmin',
+                            default => ucfirst($actorRole),
+                        };
+                        $actorRoleIcon = match ($actorRole) {
+                            'superadmin' => 'ph-crown',
+                            'admin' => 'ph-shield',
+                            'agency_admin' => 'ph-buildings',
+                            default => 'ph-user',
+                        };
+                    @endphp
+
                     <!-- USER -->
                     <td class="col-user">
                         <div class="actor-cell">
 
-                            <span class="role-badge {{ $log->role ?? 'user' }}">
-
-                                <i class="ph-light
-                                    @if(($log->role ?? '') === 'superadmin')
-                                        ph-crown
-                                    @elseif(($log->role ?? '') === 'admin')
-                                        ph-shield
-                                    @else
-                                        ph-user
-                                    @endif
-                                "></i>
+                            <span class="role-badge {{ $actorRole }}">
+                                <i class="ph-light {{ $actorRoleIcon }}" aria-hidden="true"></i>
 
                                 <span>
-                                    {{ ucfirst($log->role ?? 'user') }}
+                                    {{ $actorRoleLabel }}
                                 </span>
 
                             </span>
@@ -1127,7 +1133,7 @@
             <div class="log-state-grid">
                 <section class="log-state-card log-state-card-old" aria-labelledby="previousStateLabel">
                     <div class="log-state-card-header">
-                        <span class="log-state-indicator" aria-hidden="true"><i class="fas fa-minus"></i></span>
+                        <span class="log-state-indicator" aria-hidden="true"><i class="ph-light ph-minus"></i></span>
                         <div>
                             <span id="previousStateLabel" class="log-state-title">Previous State</span>
                             <span class="log-state-subtitle">Before this activity</span>
@@ -1140,7 +1146,7 @@
 
                 <section class="log-state-card log-state-card-new" aria-labelledby="resultingStateLabel">
                     <div class="log-state-card-header">
-                        <span class="log-state-indicator" aria-hidden="true"><i class="fas fa-arrow-right"></i></span>
+                        <span class="log-state-indicator" aria-hidden="true"><i class="ph-light ph-arrow-right"></i></span>
                         <div>
                             <span id="resultingStateLabel" class="log-state-title">Resulting State</span>
                             <span class="log-state-subtitle">After this activity</span>

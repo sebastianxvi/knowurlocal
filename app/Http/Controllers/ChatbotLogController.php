@@ -19,8 +19,8 @@ class ChatbotLogController extends Controller
          */
         $request->validate([
             'sort' => ['nullable', 'in:asc,desc'],
-            'outcome' => ['nullable', 'string', 'max:40'],
-            'match_method' => ['nullable', 'string', 'max:20'],
+            'outcome' => ['nullable', 'string', 'alpha_dash', 'max:40'],
+            'match_method' => ['nullable', 'string', 'alpha_dash', 'max:40'],
             'date' => ['nullable', 'date_format:Y-m-d'],
             'search' => ['nullable', 'string', 'max:100'],
         ]);
@@ -65,23 +65,7 @@ class ChatbotLogController extends Controller
          * clarification
          * wrong_agency
          */
-        $allowedOutcomes = [
-            'answered',
-            'fallback',
-            'greeting',
-            'thanks',
-            'irrelevant',
-            'clarification',
-            'wrong_agency',
-            'out_of_scope',
-            'too_general',
-            'error',
-        ];
-
-        if (
-            $request->filled('outcome') &&
-            in_array($request->outcome, $allowedOutcomes, true)
-        ) {
+        if ($request->filled('outcome')) {
             $query->where('outcome', $request->outcome);
         }
 
@@ -92,18 +76,7 @@ class ChatbotLogController extends Controller
          * Only FAQ-answering interactions have
          * a meaningful matching method.
          */
-        $allowedMatchMethods = [
-            'rule',
-            'ai',
-            'semantic',
-            'none',
-            'final_scope_check',
-        ];
-
-        if (
-            $request->filled('match_method') &&
-            in_array($request->match_method, $allowedMatchMethods, true)
-        ) {
+        if ($request->filled('match_method')) {
             $query->where(
                 'match_method',
                 $request->match_method
@@ -173,6 +146,9 @@ class ChatbotLogController extends Controller
                         'LIKE',
                         "%{$search}%"
                     )
+                    ->orWhere('outcome', 'LIKE', "%{$search}%")
+                    ->orWhere('match_method', 'LIKE', "%{$search}%")
+                    ->orWhere('response_language', 'LIKE', "%{$search}%")
 
                     /*
                      * USER NAME
@@ -243,18 +219,26 @@ class ChatbotLogController extends Controller
          *
          * Used by the filter dropdown in the Blade view.
          *
-         * These are defined explicitly rather than blindly
-         * reading database values so the UI remains predictable.
+         * These values stay in sync with outcomes written by the chatbot.
          */
-        $availableOutcomes = $allowedOutcomes;
-
-
         /*
          * 📊 AVAILABLE MATCH METHODS
          *
          * Used by the second filter dropdown.
          */
-        $availableMatchMethods = $allowedMatchMethods;
+        $availableOutcomes = ChatbotLog::query()
+            ->whereNotNull('outcome')
+            ->where('outcome', '<>', '')
+            ->distinct()
+            ->orderBy('outcome')
+            ->pluck('outcome');
+
+        $availableMatchMethods = ChatbotLog::query()
+            ->whereNotNull('match_method')
+            ->where('match_method', '<>', '')
+            ->distinct()
+            ->orderBy('match_method')
+            ->pluck('match_method');
 
 
         /*
@@ -270,33 +254,6 @@ class ChatbotLogController extends Controller
             ->orderByDesc('date')
             ->limit(15)
             ->pluck('date');
-
-
-        /*
-         * 📊 OVERALL STATISTICS
-         *
-         * Compute the dashboard counters in one aggregate query
-         * instead of issuing a separate COUNT query for every card.
-         */
-        $stats = ChatbotLog::query()
-            ->selectRaw('COUNT(*) AS total_chats')
-            ->selectRaw("SUM(CASE WHEN outcome = 'answered' THEN 1 ELSE 0 END) AS total_answered")
-            ->selectRaw("SUM(CASE WHEN outcome = 'fallback' THEN 1 ELSE 0 END) AS total_fallback")
-            ->selectRaw("SUM(CASE WHEN match_method IN ('ai', 'semantic') THEN 1 ELSE 0 END) AS total_ai")
-            ->selectRaw("SUM(CASE WHEN match_method = 'rule' THEN 1 ELSE 0 END) AS total_rule")
-            ->selectRaw("SUM(CASE WHEN outcome IN ('irrelevant', 'out_of_scope', 'too_general') THEN 1 ELSE 0 END) AS total_irrelevant")
-            ->first();
-
-        $totalChats = (int) ($stats->total_chats ?? 0);
-        $totalAnswered = (int) ($stats->total_answered ?? 0);
-        $totalFallback = (int) ($stats->total_fallback ?? 0);
-        $totalSemantic = (int) ($stats->total_ai ?? 0);
-        $totalRule = (int) ($stats->total_rule ?? 0);
-        $totalIrrelevant = (int) ($stats->total_irrelevant ?? 0);
-
-        $answerRate = $totalChats > 0
-            ? round(($totalAnswered / $totalChats) * 100, 2)
-            : 0;
 
 
         /*
@@ -317,14 +274,7 @@ class ChatbotLogController extends Controller
             'logs',
             'availableOutcomes',
             'availableMatchMethods',
-            'availableDates',
-            'totalChats',
-            'totalAnswered',
-            'totalFallback',
-            'totalSemantic',
-            'totalRule',
-            'totalIrrelevant',
-            'answerRate'
+            'availableDates'
         ));
     }
 }

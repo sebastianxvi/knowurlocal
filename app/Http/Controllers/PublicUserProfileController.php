@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PasswordResetOtp;
+use App\Services\AuditLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -40,17 +41,52 @@ class PublicUserProfileController extends Controller
             'current_password' => ['required', 'current_password'],
         ]);
 
-        if (isset($validated['first_name'])) $user->first_name = trim($validated['first_name']);
-        if (isset($validated['last_name'])) $user->last_name = trim($validated['last_name']);
-        if (isset($validated['email'])) {
-            $newEmail = strtolower(trim($validated['email']));
-            if ($newEmail !== $user->email) {
-                $user->email = $newEmail;
-                $user->email_verified_at = null;
-            }
-        }
+        DB::transaction(function () use ($validated, $user) {
+            $changedFields = [];
 
-        $user->save();
+            if (isset($validated['first_name'])) {
+                $firstName = trim($validated['first_name']);
+                if ($firstName !== $user->first_name) {
+                    $user->first_name = $firstName;
+                    $changedFields[] = 'first name';
+                }
+            }
+
+            if (isset($validated['last_name'])) {
+                $lastName = trim($validated['last_name']);
+                if ($lastName !== $user->last_name) {
+                    $user->last_name = $lastName;
+                    $changedFields[] = 'last name';
+                }
+            }
+
+            if (isset($validated['email'])) {
+                $newEmail = strtolower(trim($validated['email']));
+                if ($newEmail !== $user->email) {
+                    $user->email = $newEmail;
+                    $user->email_verified_at = null;
+                    $changedFields[] = 'email';
+                }
+            }
+
+            $user->save();
+
+            if ($changedFields !== []) {
+                app(AuditLogService::class)->record(
+                    action: 'update_profile_details',
+                    page: 'user_profile',
+                    targetType: 'user',
+                    targetId: (int) $user->id,
+                    targetUserId: (int) $user->id,
+                    oldValues: ['changed_fields' => $changedFields],
+                    newValues: [
+                        'changed_fields' => $changedFields,
+                        'email_verification_reset' => in_array('email', $changedFields, true),
+                    ],
+                    description: 'Updated profile details: ' . implode(', ', $changedFields),
+                );
+            }
+        });
 
         return response()->json(['message' => 'Your profile details have been updated.'])
             ->header('Cache-Control', 'private, no-store');
@@ -69,11 +105,31 @@ class PublicUserProfileController extends Controller
             throw ValidationException::withMessages(['profile_picture' => 'The profile picture could not be saved.']);
         }
 
-        $previousPath = $user->profile_picture;
-        $user->profile_picture = $path;
-        $user->save();
+        try {
+            $previousPath = DB::transaction(function () use ($user, $path) {
+                $previousPath = $user->profile_picture;
+                $user->profile_picture = $path;
+                $user->save();
 
-        // Delete the previous file only after the new path has been saved.
+                app(AuditLogService::class)->record(
+                    action: 'update_profile_photo',
+                    page: 'user_profile',
+                    targetType: 'user',
+                    targetId: (int) $user->id,
+                    targetUserId: (int) $user->id,
+                    oldValues: ['profile_photo' => $previousPath ? 'set' : 'not set'],
+                    newValues: ['profile_photo' => 'set'],
+                    description: 'Updated profile photo',
+                );
+
+                return $previousPath;
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete($path);
+            throw $exception;
+        }
+
+        // Delete the previous file only after the new path and audit record commit.
         if ($previousPath && $previousPath !== $path && Storage::disk('public')->exists($previousPath)) {
             Storage::disk('public')->delete($previousPath);
         }
@@ -223,6 +279,15 @@ class PublicUserProfileController extends Controller
             $user->password = $validated['password'];
             $user->save();
             $record->delete();
+
+            app(AuditLogService::class)->record(
+                action: 'change_password',
+                page: 'user_profile',
+                targetType: 'user',
+                targetId: (int) $user->id,
+                targetUserId: (int) $user->id,
+                description: 'Changed account password',
+            );
         });
 
         $request->session()->forget('profile_password_otp_verified');

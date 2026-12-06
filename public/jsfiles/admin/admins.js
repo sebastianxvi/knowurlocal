@@ -346,24 +346,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // =========================================================
 
     /*
-     * These listeners only run when the invitation modal exists.
-     */
-    if (modal) {
-
-        /*
-         * Close the invitation modal when the user clicks
-         * the backdrop instead of the modal content.
-         */
-        modal.addEventListener("click", e => {
-
-            if (e.target === modal) {
-                closeInviteModal();
-            }
-        });
-    }
-
-
-    /*
      * Escape closes the invitation modal.
      *
      * We intentionally do not close confirmation dialogs here

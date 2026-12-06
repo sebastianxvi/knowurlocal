@@ -39,6 +39,7 @@ class UserLogController extends Controller
             'date' => ['nullable', 'date_format:Y-m-d'],
             'search' => ['nullable', 'string', 'max:100'],
         ]);
+        $role = $request->input('role') ?: 'admin';
         /**
          * =====================================================
          * 🔒 SORT
@@ -72,6 +73,7 @@ class UserLogController extends Controller
          * throughout the administrative controllers.
          */
         $adminActions = config('activity_logs.admin_actions', []);
+        $adminRoles = config('activity_logs.admin_roles', ['admin', 'superadmin']);
 
 
         /**
@@ -90,6 +92,7 @@ class UserLogController extends Controller
             'faq',
             'supportRequest',
             'collaborationTask',
+            'agencyEvaluation',
             'user',
             'targetUser',
         ])
@@ -167,13 +170,13 @@ class UserLogController extends Controller
          * 🔍 FILTER: ROLE
          * =====================================================
          */
-        if ($request->role === 'admin') {
+        if ($role === 'admin') {
 
-            $query->whereIn('role', ['admin', 'superadmin']);
+            $query->whereIn('role', $adminRoles);
         }
 
 
-        if ($request->role === 'user') {
+        if ($role === 'user') {
 
             $query->where('role', 'user');
         }
@@ -331,6 +334,15 @@ class UserLogController extends Controller
     }
 )
 
+->orWhereHas(
+    'agencyEvaluation',
+    function ($evaluationQuery) use ($search) {
+                        $evaluationQuery
+                            ->where('user_logs.target_type', 'agency_evaluation')
+                            ->where('comment', 'ILIKE', "%{$search}%");
+    }
+)
+
 
                 /*
                  * Existing category records.
@@ -383,15 +395,15 @@ class UserLogController extends Controller
         $availableActions = (clone $baseQuery)
 
             ->when(
-                $request->role === 'admin',
-                function ($q) {
+                $role === 'admin',
+                function ($q) use ($adminRoles) {
 
-                    $q->whereIn('role', ['admin', 'superadmin']);
+                    $q->whereIn('role', $adminRoles);
                 }
             )
 
             ->when(
-                $request->role === 'user',
+                $role === 'user',
                 function ($q) use ($adminActions) {
 
                     $q->where('role', 'user')
@@ -423,15 +435,15 @@ class UserLogController extends Controller
         $availableDates = (clone $baseQuery)
 
             ->when(
-                $request->role === 'admin',
-                function ($q) {
+                $role === 'admin',
+                function ($q) use ($adminRoles) {
 
-                    $q->whereIn('role', ['admin', 'superadmin']);
+                    $q->whereIn('role', $adminRoles);
                 }
             )
 
             ->when(
-                $request->role === 'user',
+                $role === 'user',
                 function ($q) use ($adminActions) {
 
                     $q->where('role', 'user')
@@ -513,6 +525,7 @@ class UserLogController extends Controller
                         'category' => $log->category,
                         'support_request' => $log->supportRequest,
                         'user' => $log->targetUser,
+                        'agency_evaluation' => $log->agencyEvaluation,
                         default => null,
                     };
 
@@ -534,6 +547,7 @@ class UserLogController extends Controller
                             'category' => 'Category #' . $target->id,
                             'support_request' => 'Support Request #' . $target->id,
                             'user' => 'User #' . $target->id,
+                            'agency_evaluation' => 'Agency Evaluation #' . $target->id,
                             default => ucfirst(str_replace('_', ' ', $log->target_type)) . ' #' . $log->target_id,
                         };
 
@@ -543,6 +557,7 @@ class UserLogController extends Controller
                             'category' => $target->category_name,
                             'support_request' => 'Request #' . $target->id . ' — ' . \Illuminate\Support\Str::limit((string) $target->question, 80),
                             'user' => trim($target->first_name . ' ' . $target->last_name) ?: $target->email,
+                            'agency_evaluation' => 'Agency Evaluation #' . $target->id,
                             default => $log->log_target,
                         };
 
@@ -562,6 +577,7 @@ class UserLogController extends Controller
                         'category' => $history['category_name'] ?? 'Deleted Category',
                         'support_request' => 'Request #' . $log->target_id . ($history['question'] ?? '' ? ' — ' . \Illuminate\Support\Str::limit((string) $history['question'], 80) : ''),
                         'user' => trim(($history['first_name'] ?? '') . ' ' . ($history['last_name'] ?? '')) ?: ($history['email'] ?? 'Deleted User'),
+                        'agency_evaluation' => 'Agency Evaluation #' . $log->target_id,
                         'collaboration_task' => $history['title'] ?? 'Deleted Collaboration Task',
                         default => $log->log_target,
                     };
@@ -985,39 +1001,6 @@ if ($historicalIdentity) {
 
         /**
          * =====================================================
-         * 📊 STATISTICS
-         * =====================================================
-         *
-         * Statistics use the same authorized query scope as
-         * the logs page.
-         */
-        $statisticsQuery = clone $baseQuery;
-
-
-        $totalLogs =
-            (clone $statisticsQuery)->count();
-
-
-        $totalNavigation =
-            (clone $statisticsQuery)
-                ->where(
-                    'action',
-                    'navigate'
-                )
-                ->count();
-
-
-        $totalAgencyViews =
-            (clone $statisticsQuery)
-                ->where(
-                    'action',
-                    'view_agency'
-                )
-                ->count();
-
-
-        /**
-         * =====================================================
          * 🚀 RETURN VIEW
          * =====================================================
          */
@@ -1027,9 +1010,7 @@ if ($historicalIdentity) {
                 'logs',
                 'availableDates',
                 'availableActions',
-                'totalLogs',
-                'totalNavigation',
-                'totalAgencyViews'
+                'role'
             )
         );
     }

@@ -127,7 +127,6 @@ function showClientMessage(
         document.head.appendChild(style);
         document.body.appendChild(fallback);
         fallback.querySelector(".similar-faq-message-ok").addEventListener("click", () => fallback.remove());
-        fallback.addEventListener("click", event => { if (event.target === fallback) fallback.remove(); });
         fallback.addEventListener("keydown", event => { if (event.key === "Escape") fallback.remove(); });
     }
     fallback.querySelector("#similar-faq-message-title").textContent = title || "Notice";
@@ -754,23 +753,6 @@ function handleCancelClick() {
 
 
 /**
- * Handle clicking the modal backdrop.
- *
- * Clicking inside the dialog itself should not close the modal.
- */
-function handleBackdropClick(
-    event
-) {
-    if (
-        event.target ===
-        similarFaqModal
-    ) {
-        closeSimilarFaqModal();
-    }
-}
-
-
-/**
  * Continue to FAQ creation.
  */
 function handleContinueClick() {
@@ -900,11 +882,6 @@ function initializeSimilarFaq() {
     similarFaqCancel?.addEventListener(
         "click",
         handleCancelClick
-    );
-
-    similarFaqModal?.addEventListener(
-        "click",
-        handleBackdropClick
     );
 
     similarFaqContinue?.addEventListener(

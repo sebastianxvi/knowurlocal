@@ -582,10 +582,6 @@ body.moderation-reports-open{overflow:hidden}
 
         });
 
-        reportModal.addEventListener('click', (event) => {
-            if (event.target === reportModal) closeReports();
-        });
-
         document.addEventListener('keydown', (event) => {
             if (!reportModal.classList.contains('is-open')) return;
             if (event.key === 'Escape') {

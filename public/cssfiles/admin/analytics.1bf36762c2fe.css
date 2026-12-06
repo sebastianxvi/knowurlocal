@@ -82,6 +82,14 @@
     }
 }
 
+.analytics-page .analytics-method-note strong { color:#334158; font-weight:700; }
+.analytics-page .method-track em.semantic-cache { background:linear-gradient(90deg,#9b78d1,#c3a9ec); }
+.analytics-page .method-track em.local-fallback-only { background:linear-gradient(90deg,#1f9f91,#63c9b7); }
+.analytics-page .method-track em.other { background:linear-gradient(90deg,#64748b,#a0aec0); }
+.analytics-page .legend-dot.semantic-cache { background:#b39adf; }
+.analytics-page .legend-dot.local-fallback-only { background:#36b29f; }
+.analytics-page .legend-dot.other { background:#8793a5; }
+
 /* Keep hovered explanations above adjacent cards and allow readable wrapping. */
 .analytics-page [data-tooltip] { position:relative; }
 .analytics-page [data-tooltip]:hover,
@@ -168,7 +176,21 @@
 .analytics-rating-trend-point:focus { stroke: #315fce; stroke-width: 4; }
 
 /* Keep open export menus above animated analytics cards and panels. */
-.analytics-header { position:relative; z-index:1; }
+.analytics-header { position:relative; z-index:1; justify-content:flex-end; }
+.analytics-export-menu { margin-left:auto; }
 .analytics-header:has(.analytics-export-menu[open]) { z-index:100; }
 .analytics-export-menu[open] { z-index:101; }
 .analytics-export-dropdown { z-index:102; }
+
+/* Grouped citizen-demand bars use the same blue/green palette as the report legend. */
+.analytics-page .analytics-demand-svg { display:block; width:100%; height:100%; overflow:visible; }
+.analytics-page .demand-grid-line { stroke:#e9edf3; stroke-width:1; }
+.analytics-page .demand-axis-label,
+.analytics-page .demand-date-label { fill:#8995a7; font-size:11px; }
+.analytics-page .demand-bucket { cursor:help; outline:none; }
+.analytics-page .demand-bar { transition:opacity .14s ease, filter .14s ease; }
+.analytics-page .demand-bar.submitted { fill:#5b7dde; }
+.analytics-page .demand-bar.answered { fill:#43a879; }
+.analytics-page .demand-bucket:hover .demand-bar,
+.analytics-page .demand-bucket:focus .demand-bar { filter:brightness(.88); }
+.analytics-page .demand-bucket:focus-visible .demand-bar { stroke:#26334a; stroke-width:1.5; }

@@ -261,7 +261,6 @@ function initFaqFeedbackModal() {
         openModal(button);
     }, true);
     closeButtons.forEach(button => button.addEventListener('click', closeModal));
-    backdrop.addEventListener('click', event => { if (event.target === backdrop) closeModal(); });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && backdrop.classList.contains('is-open')) closeModal();
     });

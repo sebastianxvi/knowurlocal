@@ -322,6 +322,13 @@ class AgencyAdminController extends Controller
         $answered = (int) ($statusCounts['answered'] ?? 0);
         $responseRate = $total > 0 ? round(($answered / $total) * 100) : 0;
         $openCount = (int) ($statusCounts['pending'] ?? 0) + (int) ($statusCounts['needs_follow_up'] ?? 0);
+        $firstResponse = SupportResponseMetrics::firstResponseSummary((int) $agency->id, $start, $end);
+        $periodRequestCount = (int) collect($trend)->sum('submitted');
+        $firstResponseTime = SupportResponseMetrics::formatMinutes($firstResponse['average_minutes']);
+        $firstResponseSampleSize = (int) $firstResponse['responded_requests'];
+        $firstResponseCoverage = $periodRequestCount > 0
+            ? (int) round(($firstResponseSampleSize / $periodRequestCount) * 100)
+            : 0;
 
         // Recurring questions are intentionally agency-scoped and limited to 90 days.
         $topQuestions = (clone $base)->whereNotNull('question')->where('question', '<>', '')
@@ -352,6 +359,10 @@ class AgencyAdminController extends Controller
                     'evaluation_period_responded' => $evaluationPeriodResponded,
                     'evaluation_period_awaiting_response' => $evaluationPeriodAwaitingResponse,
                     'evaluation_period_response_rate' => $evaluationPeriodResponseRate,
+                    'average_response_time' => $firstResponseTime,
+                    'first_response_sample_size' => $firstResponseSampleSize,
+                    'first_response_coverage' => $firstResponseCoverage,
+                    'period_request_count' => $periodRequestCount,
                 ],
                 'evaluation_rating_distribution' => $evaluationRatingDistribution,
                 'evaluation_trend' => $evaluationTrend,
@@ -365,7 +376,9 @@ class AgencyAdminController extends Controller
             'selectedMonth', 'periodLabel', 'evaluationPeriodTotal',
             'evaluationPeriodAverage', 'evaluationPeriodResponded',
             'evaluationPeriodAwaitingResponse', 'evaluationPeriodResponseRate',
-            'evaluationRatingDistribution', 'evaluationTrend', 'start', 'end'
+            'evaluationRatingDistribution', 'evaluationTrend', 'start', 'end',
+            'firstResponseTime', 'firstResponseSampleSize', 'firstResponseCoverage',
+            'periodRequestCount'
         ));
     }
 
@@ -378,20 +391,9 @@ class AgencyAdminController extends Controller
 
         $data = $analyticsView->getData();
         $agency = $data['agency'];
-        $firstResponse = SupportResponseMetrics::firstResponseSummary(
-            (int) $agency->id,
-            $data['start'],
-            $data['end']
-        );
-        $periodRequestCount = (int) collect($data['trend'])->sum('submitted');
         $data['reportTrend'] = $this->aggregateAgencyReportTrend($data['trend'], $data['period']);
-        $data['periodRequestCount'] = $periodRequestCount;
+        $data['periodRequestCount'] = (int) collect($data['trend'])->sum('submitted');
         $data['periodResolutionCount'] = (int) collect($data['trend'])->sum('answered');
-        $data['firstResponseTime'] = SupportResponseMetrics::formatMinutes($firstResponse['average_minutes']);
-        $data['firstResponseSampleSize'] = $firstResponse['responded_requests'];
-        $data['firstResponseCoverage'] = $periodRequestCount > 0
-            ? (int) round(($firstResponse['responded_requests'] / $periodRequestCount) * 100)
-            : 0;
         $data['reportTitle'] = 'Agency Analytics Report';
         $data['reportScope'] = 'AGENCY OPERATIONS';
         $data['reportMeta'] = ($agency->agency_abbreviation ?: 'Agency') . ' | Period: ' . $data['periodLabel'] . ' | Generated ' . now()->format('F d, Y h:i A');

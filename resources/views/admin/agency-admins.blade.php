@@ -334,7 +334,7 @@
    });
  }
 
- if(modal){modal.addEventListener('click',function(e){if(e.target===modal)window.closeAgencyInviteModal();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&modal.classList.contains('active'))window.closeAgencyInviteModal();});}
+ if(modal){document.addEventListener('keydown',function(e){if(e.key==='Escape'&&modal.classList.contains('active'))window.closeAgencyInviteModal();});}
 })();
 </script>
 <script src="{{ asset('jsfiles/admin/admin-password-confirmation.js') }}?v={{ filemtime(public_path('jsfiles/admin/admin-password-confirmation.js')) }}"></script>

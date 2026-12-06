@@ -150,6 +150,14 @@ public function supportRequest()
         );
     }
 
+    /**
+     * Historical reference to an agency evaluation, including removed items.
+     */
+    public function agencyEvaluation()
+    {
+        return $this->belongsTo(\App\Models\AgencyEvaluation::class, 'target_id')->withTrashed();
+    }
+
 
     /**
      * 🔗 RELATION: UserLog → User

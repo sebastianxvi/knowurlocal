@@ -4206,26 +4206,6 @@ document.addEventListener("DOMContentLoaded", function () {
     );
 
 
-    // =====================================================
-    // MODAL CLOSE EVENTS
-    // =====================================================
-
-    modal.addEventListener(
-        "click",
-        function (e) {
-
-            if (
-                e.target === modal
-            ) {
-
-                closeModal();
-
-            }
-
-        }
-    );
-
-
     document.addEventListener(
         "keydown",
         function (e) {

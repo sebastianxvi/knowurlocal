@@ -77,7 +77,38 @@ return [
         'deactivate_user' => ['label' => 'Deactivated User', 'icon' => 'ph-user-minus', 'group' => 'User Management', 'audience' => 'admin'],
         'reactivate_user' => ['label' => 'Reactivated User', 'icon' => 'ph-user-plus', 'group' => 'User Management', 'audience' => 'admin'],
         'delete_user' => ['label' => 'Permanently Deleted User', 'icon' => 'ph-user-minus', 'group' => 'User Management', 'audience' => 'admin'],
+
+        'invite_agency_admin' => ['label' => 'Invited Agency Admin', 'icon' => 'ph-envelope-simple', 'group' => 'Admin Management', 'audience' => 'admin'],
+        'deactivate_agency_admin' => ['label' => 'Deactivated Agency Admin', 'icon' => 'ph-user-minus', 'group' => 'Admin Management', 'audience' => 'admin'],
+        'reactivate_agency_admin' => ['label' => 'Reactivated Agency Admin', 'icon' => 'ph-user-plus', 'group' => 'Admin Management', 'audience' => 'admin'],
+        'permanently_delete_agency_admin' => ['label' => 'Deleted Agency Admin', 'icon' => 'ph-user-minus', 'group' => 'Admin Management', 'audience' => 'admin'],
+        'update_agency_profile' => ['label' => 'Updated Agency Profile', 'icon' => 'ph-pencil-simple', 'group' => 'Agency Management', 'audience' => 'admin'],
+        'agency_trash_support_request' => ['label' => 'Moved Support Request to Trash', 'icon' => 'ph-trash', 'group' => 'Support Management', 'audience' => 'admin'],
+        'agency_restore_support_request' => ['label' => 'Restored Support Request', 'icon' => 'ph-arrow-counter-clockwise', 'group' => 'Support Management', 'audience' => 'admin'],
+        'agency_force_delete_support_request' => ['label' => 'Permanently Deleted Support Request', 'icon' => 'ph-trash-simple', 'group' => 'Support Management', 'audience' => 'admin'],
+
+        'update_profile_details' => ['label' => 'Updated Profile Details', 'icon' => 'ph-user-circle', 'group' => 'Profile', 'audience' => 'user'],
+        'update_profile_photo' => ['label' => 'Updated Profile Photo', 'icon' => 'ph-image', 'group' => 'Profile', 'audience' => 'user'],
+        'change_password' => ['label' => 'Changed Password', 'icon' => 'ph-lock-key', 'group' => 'Authentication', 'audience' => 'user'],
+        'citizen_update_support_question' => ['label' => 'Updated Support Request', 'icon' => 'ph-pencil-simple', 'group' => 'Support', 'audience' => 'user'],
+        'citizen_delete_support_request' => ['label' => 'Deleted Support Request', 'icon' => 'ph-trash', 'group' => 'Support', 'audience' => 'user'],
+        'citizen_reopen_support_request' => ['label' => 'Reopened Support Request', 'icon' => 'ph-arrow-counter-clockwise', 'group' => 'Support', 'audience' => 'user'],
+
+        'create_agency_evaluation' => ['label' => 'Submitted Agency Evaluation', 'icon' => 'ph-star', 'group' => 'Agency Evaluations', 'audience' => 'user'],
+        'update_agency_evaluation' => ['label' => 'Updated Agency Evaluation', 'icon' => 'ph-pencil-simple', 'group' => 'Agency Evaluations', 'audience' => 'user'],
+        'delete_agency_evaluation' => ['label' => 'Deleted Agency Evaluation', 'icon' => 'ph-trash', 'group' => 'Agency Evaluations', 'audience' => 'user'],
+        'report_agency_evaluation' => ['label' => 'Reported Agency Evaluation', 'icon' => 'ph-flag', 'group' => 'Agency Evaluations', 'audience' => 'user'],
+        'update_agency_evaluation_report' => ['label' => 'Updated Evaluation Report', 'icon' => 'ph-pencil-simple', 'group' => 'Agency Evaluations', 'audience' => 'user'],
+        'dismiss_evaluation_reports' => ['label' => 'Dismissed Evaluation Reports', 'icon' => 'ph-check-circle', 'group' => 'Evaluation Moderation', 'audience' => 'admin'],
+        'hide_agency_evaluation' => ['label' => 'Temporarily Hid Evaluation', 'icon' => 'ph-eye-slash', 'group' => 'Evaluation Moderation', 'audience' => 'admin'],
+        'restore_agency_evaluation' => ['label' => 'Restored Evaluation', 'icon' => 'ph-arrow-counter-clockwise', 'group' => 'Evaluation Moderation', 'audience' => 'admin'],
+        'remove_agency_evaluation' => ['label' => 'Removed Evaluation', 'icon' => 'ph-trash', 'group' => 'Evaluation Moderation', 'audience' => 'admin'],
+        'create_evaluation_response' => ['label' => 'Responded to Evaluation', 'icon' => 'ph-chat-circle-text', 'group' => 'Agency Evaluations', 'audience' => 'admin'],
+        'update_evaluation_response' => ['label' => 'Updated Evaluation Response', 'icon' => 'ph-pencil-simple', 'group' => 'Agency Evaluations', 'audience' => 'admin'],
+        'delete_evaluation_response' => ['label' => 'Deleted Evaluation Response', 'icon' => 'ph-trash', 'group' => 'Agency Evaluations', 'audience' => 'admin'],
     ],
+
+    'admin_roles' => ['admin', 'superadmin', 'agency_admin'],
 
     'admin_actions' => [
         'admin_login', 'admin_logout',
@@ -88,5 +119,9 @@ return [
         'create_collaboration_task', 'update_collaboration_task',
         'approve_admin', 'invite_admin', 'promote_admin', 'demote_admin', 'deactivate_admin', 'reactivate_admin', 'delete_admin',
         'deactivate_user', 'reactivate_user', 'delete_user',
+        'invite_agency_admin', 'deactivate_agency_admin', 'reactivate_agency_admin', 'permanently_delete_agency_admin',
+        'update_agency_profile', 'agency_trash_support_request', 'agency_restore_support_request', 'agency_force_delete_support_request',
+        'dismiss_evaluation_reports', 'hide_agency_evaluation', 'restore_agency_evaluation', 'remove_agency_evaluation',
+        'create_evaluation_response', 'update_evaluation_response', 'delete_evaluation_response',
     ],
 ];

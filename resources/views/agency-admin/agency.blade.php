@@ -46,7 +46,7 @@
             aria-labelledby="agency-intervention-modal-title"
             hidden
         >
-            <div class="agency-intervention-modal__backdrop" data-intervention-close></div>
+            <div class="agency-intervention-modal__backdrop"></div>
             <section class="agency-intervention-modal__panel" role="document" tabindex="-1">
                 <header class="agency-intervention-modal__header">
                     <div class="agency-intervention-modal__heading">

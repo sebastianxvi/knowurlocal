@@ -3,7 +3,7 @@
 @section('page-title', 'Agency Dashboard')
 @section('page-subtitle', 'Support performance, common citizen questions, and shared work')
 @push('styles')
-<link rel="stylesheet" href="{{ asset('cssfiles/admin/dashboard.b7cfd0a0d301.css') }}">
+<link rel="stylesheet" href="{{ asset('cssfiles/admin/dashboard.b7cfd0a0d301.css') }}?v={{ filemtime(public_path('cssfiles/admin/dashboard.b7cfd0a0d301.css')) }}">
 <style>
 
 .aw-stat,.aw-card{position:relative;overflow:visible;transition:border-color .16s,box-shadow .16s}
@@ -78,16 +78,11 @@
 }
 
 </style>
-<link rel="stylesheet" href="{{ asset('cssfiles/agency-admin/dashboard.2cb329521de4.css') }}">
+<link rel="stylesheet" href="{{ asset('cssfiles/agency-admin/dashboard.2cb329521de4.css') }}?v={{ filemtime(public_path('cssfiles/agency-admin/dashboard.2cb329521de4.css')) }}">
 @endpush
 @section('content')
 <div class="dashboard-content agency-workspace" data-collaboration-realtime="true" data-admin-id="{{ auth()->id() }}">
-    <section class="dashboard-hero" aria-labelledby="agency-dashboard-heading">
-        <div class="dashboard-hero-copy">
-            <span class="eyebrow">AGENCY WORKSPACE</span>
-            <h2 id="agency-dashboard-heading">Know what needs attention.</h2>
-            <p>A clear snapshot of your agency's citizen requests, public feedback, frequently asked questions, and shared work.</p>
-        </div>
+    <section class="dashboard-hero" aria-label="Agency dashboard actions">
         <details class="admin-export-menu">
             <summary class="dashboard-export-button" aria-label="Export agency dashboard report">
                 <i class="ph-light ph-export" aria-hidden="true"></i>
@@ -231,7 +226,7 @@
     </section>
 
     <div class="dashboard-collaboration-modal" id="collaboration-modal" hidden aria-hidden="true">
-        <div class="dashboard-collaboration-modal-backdrop" data-close-collaboration-modal></div>
+        <div class="dashboard-collaboration-modal-backdrop"></div>
         <section class="dashboard-collaboration-modal-card" role="dialog" aria-modal="true" aria-labelledby="agency-collaboration-title">
             <div class="dashboard-collaboration-modal-header">
                 <div><span class="eyebrow">Team collaboration</span><h3 id="agency-collaboration-title">Create shared work</h3></div>

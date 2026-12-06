@@ -73,17 +73,6 @@
         });
     };
 
-const smoothPath = points => {
-        if (points.length < 2) return points.length ? `M ${points[0][0]} ${points[0][1]}` : '';
-        let d = `M ${points[0][0]} ${points[0][1]}`;
-        for (let i = 0; i < points.length - 1; i++) {
-            const p0 = points[i], p1 = points[i + 1];
-            const midX = (p0[0] + p1[0]) / 2;
-            d += ` C ${midX} ${p0[1]}, ${midX} ${p1[1]}, ${p1[0]} ${p1[1]}`;
-        }
-        return d;
-    };
-
     const renderEvaluationRatings = distribution => {
         const host = root.querySelector('[data-evaluation-rating-chart]');
         if (!host) return;
@@ -178,6 +167,97 @@ const smoothPath = points => {
         host.append(svg);
     };
 
+    const trendGrain = selectedPeriod => selectedPeriod === 'all' || selectedPeriod === '365d' ? 'month' : selectedPeriod === '90d' ? 'week' : 'day';
+
+    const chartTrendBuckets = (items, selectedPeriod) => {
+        if (selectedPeriod === '365d') {
+            const byMonth = new Map();
+            items.forEach(item => {
+                const key = String(item.date || '').slice(0, 7);
+                if (!key) return;
+                if (!byMonth.has(key)) {
+                    const [year, monthNumber] = key.split('-').map(Number);
+                    const date = new Date(Date.UTC(year, monthNumber - 1, 1));
+                    byMonth.set(key, {
+                        date: `${key}-01`,
+                        label: new Intl.DateTimeFormat(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date),
+                        submitted: 0,
+                        answered: 0,
+                    });
+                }
+                const bucket = byMonth.get(key);
+                bucket.submitted += Number(item.submitted || 0);
+                bucket.answered += Number(item.answered || 0);
+            });
+            return [...byMonth.values()];
+        }
+
+        if (selectedPeriod === '90d') {
+            const dateLabel = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+            const parseDate = value => {
+                const [year, monthNumber, day] = String(value || '').slice(0, 10).split('-').map(Number);
+                return new Date(year || 2000, (monthNumber || 1) - 1, day || 1);
+            };
+            const weekly = [];
+            for (let start = 0; start < items.length; start += 7) {
+                const rows = items.slice(start, start + 7);
+                weekly.push({
+                    date: rows[0]?.date,
+                    label: `${dateLabel.format(parseDate(rows[0]?.date))} - ${dateLabel.format(parseDate(rows[rows.length - 1]?.date))}`,
+                    submitted: rows.reduce((sum, item) => sum + Number(item.submitted || 0), 0),
+                    answered: rows.reduce((sum, item) => sum + Number(item.answered || 0), 0),
+                });
+            }
+            return weekly;
+        }
+
+        return items;
+    };
+
+    const ensureTrendTooltip = host => {
+        let tooltip = host.querySelector(':scope > .analytics-chart-tooltip');
+        if (!tooltip) {
+            tooltip = document.createElement('div');
+            tooltip.className = 'analytics-chart-tooltip';
+            tooltip.setAttribute('role', 'status');
+            tooltip.setAttribute('aria-hidden', 'true');
+            host.append(tooltip);
+        }
+        return tooltip;
+    };
+
+    const showTrendTooltip = (host, bucket, submitted, answered, x) => {
+        const tooltip = ensureTrendTooltip(host);
+        tooltip.replaceChildren();
+        const title = document.createElement('strong');
+        title.textContent = bucket.label || bucket.date || 'Selected period';
+        tooltip.append(title);
+        [['Submitted', submitted], ['Resolved', answered]].forEach(([label, value]) => {
+            const row = document.createElement('span');
+            const amount = document.createElement('b');
+            row.append(document.createTextNode(label), amount);
+            amount.textContent = numberFormat.format(value);
+            tooltip.append(row);
+        });
+        const chartWidth = host.clientWidth;
+        const halfTooltip = tooltip.offsetWidth / 2;
+        const preferredCenter = (x / 100) * chartWidth;
+        const center = chartWidth >= tooltip.offsetWidth + 16
+            ? Math.max(halfTooltip + 8, Math.min(chartWidth - halfTooltip - 8, preferredCenter))
+            : chartWidth / 2;
+        tooltip.style.left = `${center}px`;
+        tooltip.style.top = '12px';
+        tooltip.classList.add('is-visible');
+        tooltip.setAttribute('aria-hidden', 'false');
+    };
+
+    const hideTrendTooltip = host => {
+        const tooltip = host.querySelector(':scope > .analytics-chart-tooltip');
+        if (!tooltip) return;
+        tooltip.classList.remove('is-visible');
+        tooltip.setAttribute('aria-hidden', 'true');
+    };
+
     const renderTrend = () => {
         const host = root.querySelector('[data-trend-chart]');
         if (!host) return;
@@ -189,65 +269,89 @@ const smoothPath = points => {
             return;
         }
 
+        const buckets = chartTrendBuckets(trend, period);
+        if (!buckets.length || !buckets.some(item => Number(item.submitted || 0) > 0 || Number(item.answered || 0) > 0)) {
+            host.classList.add('is-empty');
+            host.textContent = 'No request activity is available for this period.';
+            return;
+        }
+
         const width = 1000, height = 310;
-        const pad = { top: 25, right: 22, bottom: 42, left: 42 };
+        const pad = { top: 20, right: 18, bottom: 42, left: 48 };
         const innerW = width - pad.left - pad.right, innerH = height - pad.top - pad.bottom;
-        const maxValue = Math.max(1, ...trend.flatMap(item => [Number(item.submitted || 0), Number(item.answered || 0)]));
-        const x = index => pad.left + (trend.length === 1 ? innerW / 2 : index / (trend.length - 1) * innerW);
-        const y = value => pad.top + innerH - Number(value || 0) / maxValue * innerH;
+        const maxValue = Math.max(1, ...buckets.flatMap(item => [Number(item.submitted || 0), Number(item.answered || 0)]));
+        const tickStep = Math.max(1, Math.ceil(maxValue / 4));
+        const axisMax = Math.ceil(maxValue / tickStep) * tickStep;
+        const y = value => pad.top + innerH - Number(value || 0) / axisMax * innerH;
+        const slotWidth = innerW / buckets.length;
+        const groupWidth = Math.min(slotWidth * .74, 48);
+        const barGap = Math.min(5, groupWidth * .12);
+        const barWidth = Math.max(1, (groupWidth - barGap) / 2);
+        const xCenter = index => pad.left + slotWidth * (index + .5);
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-        svg.setAttribute('role', 'img');
-        svg.setAttribute('aria-label', period === 'all' ? 'Monthly submitted and answered agency support requests' : 'Daily submitted and answered agency support requests');
-        svg.classList.add('analytics-trend-svg');
+        svg.setAttribute('role', 'group');
+        svg.setAttribute('aria-roledescription', 'chart');
+        svg.setAttribute('aria-label', `Grouped column chart of agency requests submitted and citizen-confirmed resolutions by ${trendGrain(period)}`);
+        svg.classList.add('analytics-demand-svg');
 
-        for (let tick = 0; tick <= 4; tick++) {
-            const value = Math.round(maxValue * tick / 4), yy = y(value);
+        for (let value = 0; value <= axisMax; value += tickStep) {
+            const yy = y(value);
             const line = document.createElementNS(svg.namespaceURI, 'line');
             line.setAttribute('x1', pad.left); line.setAttribute('x2', width - pad.right);
             line.setAttribute('y1', yy); line.setAttribute('y2', yy);
-            line.setAttribute('class', 'agency-trend-gridline'); svg.append(line);
+            line.setAttribute('class', 'demand-grid-line'); svg.append(line);
             const label = document.createElementNS(svg.namespaceURI, 'text');
             label.setAttribute('x', pad.left - 10); label.setAttribute('y', yy + 4);
-            label.setAttribute('text-anchor', 'end'); label.setAttribute('class', 'trend-axis-label');
-            label.textContent = String(value); svg.append(label);
+            label.setAttribute('text-anchor', 'end'); label.setAttribute('class', 'demand-axis-label');
+            label.textContent = numberFormat.format(value); svg.append(label);
         }
 
-        [['submitted', 'submitted'], ['answered', 'answered']].forEach(([key, css]) => {
-            const points = trend.map((item, index) => [x(index), y(item[key])]);
-            const line = document.createElementNS(svg.namespaceURI, 'path');
-            line.setAttribute('d', smoothPath(points)); line.setAttribute('class', `trend-line ${css}`); svg.append(line);
-            trend.forEach((item, index) => {
-                const circle = document.createElementNS(svg.namespaceURI, 'circle');
-                circle.setAttribute('cx', x(index)); circle.setAttribute('cy', y(item[key]));
-                circle.setAttribute('r', trend.length > 30 ? 3 : 4);
-                circle.setAttribute('class', `trend-point ${css}`);
-                circle.setAttribute('tabindex', '0');
-                circle.setAttribute('aria-label', `${item.label}: ${item[key]} ${key}`);
-                circle.dataset.tip = `${item.label} · ${numberFormat.format(item[key] || 0)} ${key}`;
-                circle.setAttribute('data-tip', circle.dataset.tip);
-                const title = document.createElementNS(svg.namespaceURI, 'title');
-                title.textContent = circle.dataset.tip;
-                circle.append(title);
-                svg.append(circle);
-            });
-        });
+        const labelEvery = Math.max(1, Math.ceil(buckets.length / 8));
+        buckets.forEach((item, index) => {
+            const submitted = Number(item.submitted || 0), answered = Number(item.answered || 0);
+            const center = xCenter(index), startX = center - groupWidth / 2;
+            const group = document.createElementNS(svg.namespaceURI, 'g');
+            const summary = `${item.label || item.date}: ${numberFormat.format(submitted)} submitted, ${numberFormat.format(answered)} resolved`;
+            group.setAttribute('class', 'demand-bucket');
+            group.setAttribute('tabindex', '0');
+            group.setAttribute('role', 'img');
+            group.setAttribute('aria-label', summary);
+            const title = document.createElementNS(svg.namespaceURI, 'title');
+            title.textContent = summary;
+            group.append(title);
 
-        const labelEvery = trend.length > 14 ? Math.ceil(trend.length / 7) : 1;
-        trend.forEach((item, index) => {
-            if (index % labelEvery !== 0 && index !== trend.length - 1) return;
+            [[submitted, 'submitted', startX], [answered, 'answered', startX + barWidth + barGap]].forEach(([value, series, xPos]) => {
+                const rect = document.createElementNS(svg.namespaceURI, 'rect');
+                rect.setAttribute('x', xPos);
+                rect.setAttribute('y', y(value));
+                rect.setAttribute('width', barWidth);
+                rect.setAttribute('height', Math.max(0, y(0) - y(value)));
+                rect.setAttribute('rx', Math.min(4, barWidth / 3));
+                rect.setAttribute('class', `demand-bar ${series}`);
+                group.append(rect);
+            });
+
+            group.addEventListener('mouseenter', () => showTrendTooltip(host, item, submitted, answered, center / width * 100));
+            group.addEventListener('focus', () => showTrendTooltip(host, item, submitted, answered, center / width * 100));
+            group.addEventListener('mouseleave', () => hideTrendTooltip(host));
+            group.addEventListener('blur', () => hideTrendTooltip(host));
+            svg.append(group);
+
+            if (index % labelEvery !== 0 && index !== buckets.length - 1) return;
             const label = document.createElementNS(svg.namespaceURI, 'text');
-            label.setAttribute('x', x(index)); label.setAttribute('y', height - 12);
-            label.setAttribute('text-anchor', 'middle'); label.setAttribute('class', 'trend-date-label');
-            label.textContent = item.label; svg.append(label);
+            label.setAttribute('x', center); label.setAttribute('y', height - 12);
+            label.setAttribute('text-anchor', 'middle'); label.setAttribute('class', 'demand-date-label');
+            label.textContent = item.label || ''; svg.append(label);
         });
         host.append(svg);
     };
 
     const updateDescription = (label) => {
         const node = root.querySelector('[data-trend-description]');
-        if (node) node.textContent = `${period === 'all' ? 'Monthly' : 'Daily'} requests submitted and answered during ${label}.`;
-        const hint = root.querySelector('[data-trend-hint]'); if (hint) hint.textContent = period === 'all' ? 'Hover a point to see the monthly count' : 'Hover a point to see the daily count';
+        const grain = trendGrain(period);
+        if (node) node.textContent = `Requests submitted and citizen-confirmed resolutions by ${grain} during ${label}.`;
+        const hint = root.querySelector('[data-trend-hint]'); if (hint) hint.textContent = `Hover or focus a bar to compare ${grain} totals`;
     };
 
     const loadPeriod = async () => {
@@ -285,6 +389,11 @@ const smoothPath = points => {
             setMetric('evaluation_period_awaiting_response', Number(metrics.evaluation_period_awaiting_response || 0));
             setMetric('evaluation_period_average', metrics.evaluation_period_average === null || metrics.evaluation_period_average === undefined ? '—' : `${Number(metrics.evaluation_period_average).toFixed(1)} / 5`);
             setMetric('evaluation_period_response_rate', `${metrics.evaluation_period_response_rate ?? 0}%`);
+            setMetric('average_response_time', metrics.average_response_time ?? '—');
+            const firstResponseNote = root.querySelector('[data-metric-note="first_response"]');
+            if (firstResponseNote) {
+                firstResponseNote.textContent = `${numberFormat.format(Number(metrics.first_response_sample_size || 0))} of ${numberFormat.format(Number(metrics.period_request_count || 0))} requests received a reply (${Number(metrics.first_response_coverage || 0)}%)`;
+            }
             renderEvaluationRatings(evaluationRatings);
             renderEvaluationTrend(evaluationTrend);
             const satisfactionDescription = root.querySelector('.analytics-satisfaction-panel .analytics-panel-head p');
@@ -317,6 +426,7 @@ const smoothPath = points => {
 
     animateInitialMetrics();
     setPeriodControls();
+    updateDescription(root.dataset.analyticsPeriodLabel || (period === 'month' ? month : ({ '30d': '30 days', '90d': '90 days', '365d': '12 months', all: 'All time' }[period] || '7 days')));
     renderTrend();
     renderEvaluationRatings(evaluationRatings);
     renderEvaluationTrend(evaluationTrend);

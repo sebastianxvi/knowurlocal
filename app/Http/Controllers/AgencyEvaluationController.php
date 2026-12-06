@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Agency;
 use App\Models\AgencyEvaluation;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -143,8 +144,20 @@ class AgencyEvaluationController extends Controller
             if ($evaluation) {
                 abort_unless($evaluation->status === 'published', 403, 'This evaluation is currently unavailable for editing.');
 
+                $oldSnapshot = $this->evaluationAuditSnapshot($evaluation);
                 $contentChanged = (int) $evaluation->rating !== (int) $validated['rating']
                     || (string) ($evaluation->comment ?? '') !== (string) ($comment ?? '');
+                $changedFields = [];
+
+                if ((int) $evaluation->rating !== (int) $validated['rating']) {
+                    $changedFields[] = 'rating';
+                }
+                if ((string) ($evaluation->comment ?? '') !== (string) ($comment ?? '')) {
+                    $changedFields[] = 'comment';
+                }
+                if ((bool) $evaluation->keep_identity_hidden !== (bool) $validated['keep_identity_hidden']) {
+                    $changedFields[] = 'identity visibility';
+                }
 
                 // Helpful votes refer to the content people actually evaluated.
                 // Clear them only when the saved rating/comment materially changes;
@@ -162,12 +175,25 @@ class AgencyEvaluationController extends Controller
                 $evaluation->status = 'published';
                 $evaluation->save();
 
+                if ($changedFields !== []) {
+                    app(AuditLogService::class)->record(
+                        action: 'update_agency_evaluation',
+                        page: 'agency_evaluations',
+                        targetType: 'agency_evaluation',
+                        targetId: (int) $evaluation->id,
+                        agencyId: (int) $agency->id,
+                        oldValues: $oldSnapshot,
+                        newValues: $this->evaluationAuditSnapshot($evaluation) + ['changed_fields' => $changedFields],
+                        description: 'Updated Agency Evaluation #' . $evaluation->id,
+                    );
+                }
+
                 return $evaluation;
             }
 
             // The unique database constraint remains the final safeguard against
             // concurrent first-time submissions for the same user and agency.
-            return AgencyEvaluation::create([
+            $evaluation = AgencyEvaluation::create([
                 'agency_id' => $agency->id,
                 'user_id' => $request->user()->id,
                 'rating' => $validated['rating'],
@@ -175,6 +201,18 @@ class AgencyEvaluationController extends Controller
                 'keep_identity_hidden' => (bool) $validated['keep_identity_hidden'],
                 'status' => 'published',
             ]);
+
+            app(AuditLogService::class)->record(
+                action: 'create_agency_evaluation',
+                page: 'agency_evaluations',
+                targetType: 'agency_evaluation',
+                targetId: (int) $evaluation->id,
+                agencyId: (int) $agency->id,
+                newValues: $this->evaluationAuditSnapshot($evaluation),
+                description: 'Submitted Agency Evaluation #' . $evaluation->id,
+            );
+
+            return $evaluation;
         });
 
         return response()->json([
@@ -192,20 +230,41 @@ class AgencyEvaluationController extends Controller
     {
         abort_unless($request->user()->role === 'user', 403, 'Only public users can delete their own agency evaluations.');
 
-        $evaluation = $agency->evaluations()
-            ->where('user_id', $request->user()->id)
-            ->first();
+        $deleted = DB::transaction(function () use ($request, $agency) {
+            $evaluation = $agency->evaluations()
+                ->where('user_id', $request->user()->id)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$evaluation) {
+            if (!$evaluation) {
+                return false;
+            }
+
+            // A public author cannot bypass an active moderation review by deleting
+            // the hidden record themselves and immediately submitting a replacement.
+            abort_unless($evaluation->status === 'published', 403,
+                'Your evaluation is temporarily hidden while it is being reviewed.');
+
+            $oldSnapshot = $this->evaluationAuditSnapshot($evaluation);
+            $evaluation->delete();
+
+            app(AuditLogService::class)->record(
+                action: 'delete_agency_evaluation',
+                page: 'agency_evaluations',
+                targetType: 'agency_evaluation',
+                targetId: (int) $evaluation->id,
+                agencyId: (int) $agency->id,
+                oldValues: $oldSnapshot,
+                newValues: ['status' => 'deleted'],
+                description: 'Deleted Agency Evaluation #' . $evaluation->id,
+            );
+
+            return true;
+        });
+
+        if (!$deleted) {
             return response()->json(['message' => 'Your evaluation could not be found.'], 404);
         }
-
-        // A public author cannot bypass an active moderation review by deleting
-        // the hidden record themselves and immediately submitting a replacement.
-        abort_unless($evaluation->status === 'published', 403,
-            'Your evaluation is temporarily hidden while it is being reviewed.');
-
-        $evaluation->delete();
 
         return response()->json(['message' => 'Your evaluation has been deleted.']);
     }
@@ -262,5 +321,15 @@ class AgencyEvaluationController extends Controller
         ])));
 
         return $name !== '' ? $name : 'Public User';
+    }
+
+    private function evaluationAuditSnapshot(AgencyEvaluation $evaluation): array
+    {
+        return [
+            'rating' => (int) $evaluation->rating,
+            'has_comment' => filled($evaluation->comment),
+            'keep_identity_hidden' => (bool) $evaluation->keep_identity_hidden,
+            'status' => (string) $evaluation->status,
+        ];
     }
 }

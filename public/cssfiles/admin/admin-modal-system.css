@@ -95,8 +95,8 @@
 }
 
 #alert-modal .actions > .btn {
-    min-height: 40px !important;
-    padding: 9px 14px !important;
+    min-height: 36px !important;
+    padding: 7px 12px !important;
     border: 1px solid var(--admin-action-secondary-border) !important;
     border-radius: 10px !important;
     font-size: 12px !important;
@@ -164,11 +164,11 @@
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 7px !important;
-    min-height: 40px !important;
-    padding: 9px 14px !important;
+    gap: 6px !important;
+    min-height: 36px !important;
+    padding: 7px 12px !important;
     border: 1px solid var(--admin-action-secondary-border) !important;
-    border-radius: 10px !important;
+    border-radius: 9px !important;
     background: #fff !important;
     box-shadow: none !important;
     color: var(--admin-action-secondary-text) !important;
@@ -181,6 +181,15 @@
     white-space: nowrap;
     cursor: pointer;
     transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+/* Header actions should align with the title, without the footer divider. */
+.back .modal-header.admin-modal-header > .modal-actions {
+    align-self: center;
+    flex: 0 0 auto;
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    border: 0 !important;
 }
 
 :is(
@@ -378,7 +387,7 @@
     }
 
     #modal-back.back .admin-modal-header .modal-actions > button {
-        min-height: 42px !important;
+        min-height: 38px !important;
     }
 
     :is(
@@ -418,7 +427,7 @@
     [role="dialog"] footer > :is(button, a) {
         flex: 1 1 120px !important;
         min-width: 0 !important;
-        min-height: 42px !important;
+        min-height: 38px !important;
         white-space: normal;
     }
 }

@@ -28,7 +28,7 @@
                     id="chatbot-search"
                     name="search"
                     value="{{ request('search') }}"
-                    placeholder="Search question, answer, user or agency..."
+                    placeholder="Search question, answer, user, agency, or match method..."
                     autocomplete="off"
                 >
             </div>
@@ -40,7 +40,7 @@
                     <option value="">All Outcomes</option>
                     @foreach($availableOutcomes as $outcome)
                         <option value="{{ $outcome }}" {{ request('outcome') === $outcome ? 'selected' : '' }}>
-                            {{ ucfirst(str_replace('_', ' ', $outcome)) }}
+                            {{ \Illuminate\Support\Str::headline($outcome) }}
                         </option>
                     @endforeach
                 </select>
@@ -53,7 +53,7 @@
                     <option value="">All Match Methods</option>
                     @foreach($availableMatchMethods as $method)
                         <option value="{{ $method }}" {{ request('match_method') === $method ? 'selected' : '' }}>
-                            {{ ucfirst($method) }}
+                            {{ \Illuminate\Support\Str::headline($method) }}
                         </option>
                     @endforeach
                 </select>
@@ -259,6 +259,15 @@
                                 'wrong_agency' =>
                                     'ph-arrow-bend-up-left',
 
+                                'too_general' =>
+                                    'ph-question',
+
+                                'out_of_scope' =>
+                                    'ph-prohibit',
+
+                                'error' =>
+                                    'ph-x-circle',
+
                                 default =>
                                     'ph-chat-centered-text',
 
@@ -271,15 +280,9 @@
                             class="badge action {{ $log->outcome }}"
                         >
 
-                            <i class="ph-light {{ $outcomeIcon }}"></i>
+                            <i class="ph-light {{ $outcomeIcon }}" aria-hidden="true"></i>
 
-                            {{ ucfirst(
-                                str_replace(
-                                    '_',
-                                    ' ',
-                                    $log->outcome
-                                )
-                            ) }}
+                            {{ \Illuminate\Support\Str::headline($log->outcome) }}
 
                         </span>
 
@@ -304,6 +307,21 @@
                 'similarity' =>
                     'ph-chart-line',
 
+                'ai' =>
+                    'ph-sparkle',
+
+                'agency_database' =>
+                    'ph-buildings',
+
+                'agency_database_clarification' =>
+                    'ph-chat-circle-dots',
+
+                'agency_clarification' =>
+                    'ph-chat-circle-dots',
+
+                'final_scope_check' =>
+                    'ph-shield-check',
+
                 default =>
                     'ph-chat-centered-text',
 
@@ -313,9 +331,9 @@
 
         <span class="badge action match-{{ $log->match_method }}">
 
-            <i class="ph-light {{ $matchIcon }}"></i>
+            <i class="ph-light {{ $matchIcon }}" aria-hidden="true"></i>
 
-            {{ ucfirst($log->match_method) }}
+            {{ \Illuminate\Support\Str::headline($log->match_method) }}
 
         </span>
 
@@ -382,6 +400,7 @@
                                         ? 'ph-warning-circle'
                                         : ''
                                     }}"
+                                    aria-hidden="true"
                                 ></i>
 
                                 {{ $percent }}%
@@ -703,10 +722,12 @@ document.addEventListener('DOMContentLoaded', () => {
             thanks: 'ph-smiley',
             irrelevant: 'ph-prohibit',
             clarification: 'ph-chat-circle-dots',
-            wrong_agency: 'ph-arrow-bend-up-left'
+            wrong_agency: 'ph-arrow-bend-up-left',
+            too_general: 'ph-question',
+            out_of_scope: 'ph-prohibit'
         };
 
-        return `<span class="badge action ${escapeHtml(value)}"><i class="ph-light ${icons[value] || 'ph-chat-centered-text'}"></i>${escapeHtml(formatLabel(value))}</span>`;
+        return `<span class="badge action ${escapeHtml(value)}"><i class="ph-light ${icons[value] || 'ph-chat-centered-text'}" aria-hidden="true"></i>${escapeHtml(formatLabel(value))}</span>`;
     }
 
     function renderMatchMethod(value) {
@@ -717,7 +738,11 @@ document.addEventListener('DOMContentLoaded', () => {
             semantic: 'ph-brain',
             similarity: 'ph-chart-line',
             ai: 'ph-sparkle',
-            none: 'ph-minus-circle'
+            none: 'ph-minus-circle',
+            agency_database: 'ph-buildings',
+            agency_database_clarification: 'ph-chat-circle-dots',
+            agency_clarification: 'ph-chat-circle-dots',
+            final_scope_check: 'ph-shield-check'
         };
 
         const labels = {
@@ -725,12 +750,16 @@ document.addEventListener('DOMContentLoaded', () => {
             semantic: 'Semantic',
             similarity: 'Similarity',
             ai: 'AI',
-            none: 'Not evaluated'
+            none: 'Not evaluated',
+            agency_database: 'Agency Directory',
+            agency_database_clarification: 'Agency Clarification',
+            agency_clarification: 'Agency Clarification',
+            final_scope_check: 'Scope Check'
         };
 
         const label = labels[value] || formatLabel(value);
 
-        return `<span class="badge action match-${escapeHtml(value)}"><i class="ph-light ${icons[value] || 'ph-git-branch'}"></i>${escapeHtml(label)}</span>`;
+        return `<span class="badge action match-${escapeHtml(value)}"><i class="ph-light ${icons[value] || 'ph-git-branch'}" aria-hidden="true"></i>${escapeHtml(label)}</span>`;
     }
 
     function renderScore(value) {
@@ -742,7 +771,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const safe = Math.max(0, Math.min(100, numeric));
         const cls = safe >= 80 ? 'score-high' : (safe >= 50 ? 'score-medium' : 'score-low');
         const icon = safe >= 80 ? 'ph-check-circle' : (safe >= 50 ? 'ph-chart-line' : 'ph-warning-circle');
-        return `<span class="badge action ${cls}"><i class="ph-light ${icon}"></i>${safe}%</span>`;
+        return `<span class="badge action ${cls}"><i class="ph-light ${icon}" aria-hidden="true"></i>${safe}%</span>`;
     }
 
     function renderComponents(raw) {
@@ -760,7 +789,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const icon = { text: 'ph-text-aa', image: 'ph-image', file: 'ph-file', link: 'ph-link', qr_code: 'ph-qr-code' }[type] || 'ph-cube';
             const summary = item.summary || item.content || item.label || 'No component content recorded';
             const language = item.language ? ` · ${escapeHtml(item.language.toUpperCase())}` : '';
-            return `<div class="chatbot-component-item"><div class="chatbot-component-meta"><span class="chatbot-component-index">${index + 1}</span><i class="ph-light ${icon}"></i><strong>${escapeHtml(formatLabel(type))}</strong><span>${language}</span></div><div class="chatbot-component-content">${escapeHtml(summary)}</div></div>`;
+            return `<div class="chatbot-component-item"><div class="chatbot-component-meta"><span class="chatbot-component-index">${index + 1}</span><i class="ph-light ${icon}" aria-hidden="true"></i><strong>${escapeHtml(formatLabel(type))}</strong><span>${language}</span></div><div class="chatbot-component-content">${escapeHtml(summary)}</div></div>`;
         }).join('');
     }
 
@@ -776,7 +805,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const scoreLabels = {
             semantic: 'Semantic Confidence',
             similarity: 'Similarity Score',
-            rule: 'Rule Match Score'
+            rule: 'Rule Match Score',
+            final_scope_check: 'Scope Confidence'
         };
         const scoreLabel = scoreLabels[log.match_method] || 'Match Score';
         document.getElementById('chatbotScoreLabel').textContent = scoreLabel;
@@ -841,7 +871,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     closeButton.addEventListener('click', closeChatbotModal);
-    modal.addEventListener('click', event => { if (event.target === modal) closeChatbotModal(); });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && modal.classList.contains('active')) closeChatbotModal();
     });

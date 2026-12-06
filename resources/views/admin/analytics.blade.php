@@ -6,16 +6,26 @@
 @section('admin-page', 'analytics')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('cssfiles/admin/analytics.1bf36762c2fe.css') }}">
+<link rel="stylesheet" href="{{ asset('cssfiles/admin/analytics.1bf36762c2fe.css') }}?v={{ filemtime(public_path('cssfiles/admin/analytics.1bf36762c2fe.css')) }}">
 @endpush
 
 @section('content')
+@php
+    if (in_array($period, ['all', '365d'], true)) {
+        $chartGrain = 'month';
+    } elseif ($period === '90d') {
+        $chartGrain = 'week';
+    } else {
+        $chartGrain = 'day';
+    }
+@endphp
 <div
     class="analytics-page"
     data-analytics-root
     data-analytics-url="{{ route('admin.analytics.data') }}"
     data-analytics-current-period="{{ $period }}"
     data-analytics-current-month="{{ $selectedMonth }}"
+    data-analytics-period-label="{{ $periodLabel }}"
     data-analytics-current-agency-type="{{ $selectedAgencyType ?? "" }}"
     data-analytics-initial-trend='@json($inquiryTrend)'
     data-analytics-initial-status='@json($queueStatusCounts)'
@@ -26,11 +36,6 @@
     data-analytics-initial-agency-comparison='@json($agencyComparison)'
 >
     <header class="analytics-header">
-        <div class="analytics-header-copy">
-            <span class="analytics-eyebrow">Operations intelligence</span>
-            <h2>Know what needs attention.</h2>
-            <p>Track citizen demand, how quickly requests move forward, how well the chatbot finds answers, and where your knowledge base needs work.</p>
-        </div>
         <div class="analytics-header-actions">
             <span class="analytics-updated" data-last-updated>
                 <i class="ph-light ph-clock-counter-clockwise" aria-hidden="true"></i>
@@ -78,7 +83,7 @@
             <div>
                 <span class="analytics-eyebrow">Citizen demand</span>
                 <h3>How many requests are coming in?</h3>
-                <p data-trend-description>Shows requests submitted and citizen-confirmed resolutions recorded during {{ $periodLabel }}.</p>
+                <p data-trend-description>Requests submitted and citizen-confirmed resolutions by {{ $chartGrain }} during {{ $periodLabel }}.</p>
             </div>
             <div class="analytics-period-controls">
                 <div class="analytics-range-tabs" role="tablist" aria-label="Trend period">
@@ -106,7 +111,7 @@
         <div class="analytics-line-chart" data-trend-chart aria-label="Support request trend chart"></div>
         <div class="analytics-chart-footer">
             <div class="analytics-legend"><span><i class="legend-dot submitted"></i> Submitted</span><span><i class="legend-dot answered"></i> Citizen-confirmed resolved</span></div>
-            <span class="analytics-chart-hint" data-trend-hint><i class="ph-light ph-cursor-click" aria-hidden="true"></i> {{ $period === "all" ? "Hover a point to see monthly activity" : "Hover a point to see daily activity" }}</span>
+            <span class="analytics-chart-hint" data-trend-hint><i class="ph-light ph-cursor-click" aria-hidden="true"></i> Hover or focus a bar to compare {{ $chartGrain }} totals</span>
         </div>
         <p class="analytics-scope-note">The selected period updates request activity and citizen satisfaction. Queue, chatbot, and information-health figures are current or all-time snapshots.</p>
     </section>
@@ -266,19 +271,19 @@
     </section>
 
     <section class="analytics-kpi-grid analytics-kpi-grid-3">
-        <article class="analytics-kpi" data-tooltip="The total number of questions and chatbot conversations recorded."><div class="analytics-kpi-icon"><i class="ph-light ph-chats-circle"></i></div><div><span>Chatbot interactions</span><strong data-metric="chatbot_interactions">{{ number_format($totalChatbotInteractions) }}</strong><small>Total conversations recorded</small></div></article>
-        <article class="analytics-kpi is-good" data-tooltip="The share of questions where the chatbot found a published FAQ and used its saved answer."><div class="analytics-kpi-icon"><i class="ph-light ph-sparkle"></i></div><div><span>FAQ answer coverage</span><strong data-metric="faq_answer_rate">{{ $faqAnswerRate }}%</strong><small data-metric-note="faq_answer_rate">{{ number_format($faqAnswered) }} Questions answered from an FAQ</small></div></article>
-        <article class="analytics-kpi is-warm" data-tooltip="The share of questions for which the chatbot could not find a suitable published FAQ to use."><div class="analytics-kpi-icon"><i class="ph-light ph-warning-circle"></i></div><div><span>Questions without a matching FAQ</span><strong data-metric="fallback_rate">{{ $fallbackRate }}%</strong><small data-metric-note="fallback_rate">{{ number_format($fallbackQuestions) }} Questions without a matching FAQ</small></div></article>
-        <article class="analytics-kpi" data-tooltip="Questions where the chatbot needs more information before it can give a useful answer."><div class="analytics-kpi-icon"><i class="ph-light ph-chat-centered-dots"></i></div><div><span>Questions needing more detail</span><strong data-metric="clarification_questions">{{ number_format($clarificationQuestions) }}</strong><small>May need a clearer or more detailed question</small></div></article>
-        <article class="analytics-kpi" data-tooltip="Active agencies whose public information is complete enough to be shown properly to citizens."><div class="analytics-kpi-icon"><i class="ph-light ph-buildings"></i></div><div><span>Complete agency profiles</span><strong data-metric="complete_agencies">{{ number_format($completeAgencies) }}</strong><small data-metric-note="complete_agencies">of {{ number_format($totalAgencies) }} active agencies</small></div></article>
-        <article class="analytics-kpi is-warm" data-tooltip="FAQs that are missing required information, such as English/Filipino content or an agency assignment."><div class="analytics-kpi-icon"><i class="ph-light ph-file-text"></i></div><div><span>FAQs needing completion</span><strong data-metric="incomplete_faqs">{{ number_format($incompleteFaqs) }}</strong><small data-metric-note="incomplete_faqs">{{ number_format($completeFaqs) }} complete of {{ number_format($totalFaqs) }}</small></div></article>
+        <article class="analytics-kpi" data-tooltip="The total number of chatbot conversations recorded across the system. Outcome and FAQ matching measures below are all-time totals."><div class="analytics-kpi-icon"><i class="ph-light ph-chats-circle"></i></div><div><span>Chatbot interactions</span><strong data-metric="chatbot_interactions">{{ number_format($totalChatbotInteractions) }}</strong><small>Total conversations recorded</small></div></article>
+        <article class="analytics-kpi is-good" data-tooltip="The share of FAQ lookups that returned an answer from a linked FAQ. Clarification, agency-directory, and out-of-scope outcomes are excluded."><div class="analytics-kpi-icon"><i class="ph-light ph-sparkle"></i></div><div><span>FAQ answer coverage</span><strong data-metric="faq_answer_rate">{{ $faqAnswerRate }}%</strong><small data-metric-note="faq_answer_rate">{{ number_format($faqAnswered) }} FAQ answers from {{ number_format($knowledgeQuestions) }} FAQ lookups</small></div></article>
+        <article class="analytics-kpi is-warm" data-tooltip="The share of FAQ lookups that did not produce a verified answer. This includes no-match fallback, retrieval errors, and historical wrong-agency outcomes."><div class="analytics-kpi-icon"><i class="ph-light ph-warning-circle"></i></div><div><span>FAQ lookups without a verified answer</span><strong data-metric="fallback_rate">{{ $fallbackRate }}%</strong><small data-metric-note="fallback_rate">{{ number_format($faqMisses) }} of {{ number_format($knowledgeQuestions) }} FAQ lookups</small></div></article>
+        <article class="analytics-kpi" data-tooltip="Questions that asked the chatbot to clarify the topic or choose among possible agency-directory results. Both clarification workflows are included."><div class="analytics-kpi-icon"><i class="ph-light ph-chat-centered-dots"></i></div><div><span>Clarification requests</span><strong data-metric="clarification_questions">{{ number_format($clarificationQuestions) }}</strong><small>More detail or a directory choice requested</small></div></article>
+        <article class="analytics-kpi is-warm" data-tooltip="Questions rejected because they were too broad or outside KNOWURLOCAL's supported public-service topics."><div class="analytics-kpi-icon"><i class="ph-light ph-prohibit"></i></div><div><span>Too broad or out of scope</span><strong data-metric="scope_rejected_questions">{{ number_format($scopeRejectedQuestions) }}</strong><small>Scope guard outcomes</small></div></article>
+        <article class="analytics-kpi is-warm" data-tooltip="Chatbot conversations logged with an error while retrieving or preparing an answer."><div class="analytics-kpi-icon"><i class="ph-light ph-warning-octagon"></i></div><div><span>Chatbot errors</span><strong data-metric="chatbot_errors">{{ number_format($chatbotErrors) }}</strong><small>Logged service failures</small></div></article>
     </section>
 
     <section class="analytics-grid analytics-grid-2">
         <article class="analytics-panel">
-            <div class="analytics-panel-head compact"><div><span class="analytics-eyebrow">How the chatbot finds answers</span><h3>How did the chatbot find the FAQ?</h3><p>This shows how an existing FAQ was found. "Meaning-based" means the question and FAQ have the same meaning even when the wording is different.</p></div></div>
+            <div class="analytics-panel-head compact"><div><span class="analytics-eyebrow">FAQ retrieval</span><h3>How was a FAQ selected?</h3><p>These are answered conversations linked to an FAQ. AI semantic matching and local fallback are the current retrieval paths.</p></div></div>
             <div class="analytics-method-chart" data-chatbot-method-chart></div>
-            <div class="analytics-method-note">Hover a method to see how often it was used and what it means.</div>
+            <div class="analytics-method-note">Direct agency-directory answers: <strong data-metric="agency_directory_answers">{{ number_format($agencyDirectoryAnswers) }}</strong>. They are reported separately because they do not come from FAQ retrieval.</div>
         </article>
         <article class="analytics-panel">
             <div class="analytics-panel-head compact"><div><span class="analytics-eyebrow">Citizen feedback</span><h3>How do citizens rate the answers?</h3><p>Helpful ratings show what is working; negative ratings point to answers that may need review.</p></div><a class="analytics-inline-link" href="{{ route('faqs.index', ['feedback' => 'needs_review']) }}">Review flagged FAQs <i class="ph-light ph-arrow-up-right"></i></a></div>
@@ -328,5 +333,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('jsfiles/admin/analytics.b1767aeb0df4.js') }}"></script>
+<script src="{{ asset('jsfiles/admin/analytics.b1767aeb0df4.js') }}?v={{ filemtime(public_path('jsfiles/admin/analytics.b1767aeb0df4.js')) }}"></script>
 @endpush

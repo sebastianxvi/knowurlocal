@@ -726,27 +726,38 @@ class DashboardController extends Controller
         $knowledgeQuestions = 0;
         $faqAnswered = 0;
         $fallbackQuestions = 0;
+        $faqMisses = 0;
         $clarificationQuestions = 0;
-        $ruleMatches = 0;
-        $semanticMatches = 0;
-        $similarityMatches = 0;
+        $scopeRejectedQuestions = 0;
+        $chatbotErrors = 0;
+        $agencyDirectoryAnswers = 0;
         $popularFaqs = collect();
         $popularAgencies = collect();
+        $chatbotMatchMethods = [];
 
         if ($hasOutcome) {
-            $knowledgeQuestions = ChatbotLog::whereIn(
-                'outcome',
-                ['answered', 'fallback', 'clarification', 'wrong_agency']
-            )->count();
-
             $fallbackQuestions = ChatbotLog::where('outcome', 'fallback')->count();
-            $clarificationQuestions = ChatbotLog::where('outcome', 'clarification')->count();
+            $legacyWrongAgencyQuestions = ChatbotLog::where('outcome', 'wrong_agency')->count();
+            $clarificationQuestions = ChatbotLog::whereIn('outcome', [
+                'clarification',
+                'agency_clarification',
+            ])->count();
+            $scopeRejectedQuestions = ChatbotLog::whereIn('outcome', [
+                'too_general',
+                'out_of_scope',
+            ])->count();
+            $chatbotErrors = ChatbotLog::where('outcome', 'error')->count();
+            $faqMisses = $fallbackQuestions + $legacyWrongAgencyQuestions + $chatbotErrors;
 
             if ($hasFaqId) {
                 $faqAnswered = ChatbotLog::query()
                     ->where('outcome', 'answered')
                     ->whereNotNull('faq_id')
                     ->count();
+
+                // FAQ coverage measures requests that reached FAQ retrieval.
+                // Directory answers and clarification prompts are separate flows.
+                $knowledgeQuestions = $faqAnswered + $faqMisses;
 
                 $popularFaqs = ChatbotLog::query()
                     ->where('outcome', 'answered')
@@ -758,12 +769,29 @@ class DashboardController extends Controller
                     ->with('faq.agency')
                     ->limit(5)
                     ->get();
+
+                if ($hasMatchMethod) {
+                    $agencyDirectoryAnswers = ChatbotLog::query()
+                        ->where('outcome', 'answered')
+                        ->whereNull('faq_id')
+                        ->where('match_method', 'agency_database')
+                        ->count();
+                }
             }
 
-            if ($hasMatchMethod) {
-                $ruleMatches = ChatbotLog::where('match_method', 'rule')->count();
-                $semanticMatches = ChatbotLog::where('match_method', 'semantic')->count();
-                $similarityMatches = ChatbotLog::where('match_method', 'similarity')->count();
+            if ($hasMatchMethod && $hasFaqId) {
+                // Include current AI/cache/local fallback methods and preserve
+                // unknown future or legacy values instead of dropping them.
+                $chatbotMatchMethods = ChatbotLog::query()
+                    ->where('outcome', 'answered')
+                    ->whereNotNull('faq_id')
+                    ->selectRaw("COALESCE(NULLIF(match_method, ''), 'not_recorded') AS method_label")
+                    ->selectRaw('COUNT(*) AS total')
+                    ->groupBy('method_label')
+                    ->orderByDesc('total')
+                    ->pluck('total', 'method_label')
+                    ->map(fn ($value) => (int) $value)
+                    ->all();
             }
         }
 
@@ -779,12 +807,6 @@ class DashboardController extends Controller
                 ->get();
         }
 
-        $chatbotMatchMethods = [
-            'semantic' => $semanticMatches,
-            'similarity' => $similarityMatches,
-            'rule' => $ruleMatches,
-        ];
-
         $feedbackBreakdown = [
             'helpful' => $faqFeedbackHelpful,
             'not_helpful' => $faqFeedbackNotHelpful,
@@ -795,7 +817,7 @@ class DashboardController extends Controller
             : 0;
 
         $fallbackRate = $knowledgeQuestions > 0
-            ? round(($fallbackQuestions / $knowledgeQuestions) * 100)
+            ? round(($faqMisses / $knowledgeQuestions) * 100)
             : 0;
 
         // Collaboration is operational workload, so include it as a separate
@@ -862,12 +884,12 @@ class DashboardController extends Controller
             'knowledgeQuestions',
             'faqAnswered',
             'faqAnswerRate',
-            'fallbackQuestions',
+            'faqMisses',
             'fallbackRate',
             'clarificationQuestions',
-            'ruleMatches',
-            'semanticMatches',
-            'similarityMatches',
+            'scopeRejectedQuestions',
+            'chatbotErrors',
+            'agencyDirectoryAnswers',
             'popularFaqs',
             'popularAgencies',
             'collaborationOpen',
@@ -929,11 +951,12 @@ class DashboardController extends Controller
                 'knowledge_questions' => $data['knowledgeQuestions'],
                 'faq_answered' => $data['faqAnswered'],
                 'faq_answer_rate' => $data['faqAnswerRate'],
-                'fallback_questions' => $data['fallbackQuestions'],
+                'fallback_questions' => $data['faqMisses'],
                 'fallback_rate' => $data['fallbackRate'],
                 'clarification_questions' => $data['clarificationQuestions'],
-                'rule_matches' => $data['ruleMatches'],
-                'semantic_matches' => $data['semanticMatches'],
+                'scope_rejected_questions' => $data['scopeRejectedQuestions'],
+                'chatbot_errors' => $data['chatbotErrors'],
+                'agency_directory_answers' => $data['agencyDirectoryAnswers'],
                 'collaboration_open' => $data['collaborationOpen'],
                 'collaboration_overdue' => $data['collaborationOverdue'],
                 'collaboration_completed' => $data['collaborationCompleted'],

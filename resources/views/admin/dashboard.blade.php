@@ -7,7 +7,7 @@
 @section('content')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('cssfiles/admin/dashboard.b7cfd0a0d301.css') }}">
+<link rel="stylesheet" href="{{ asset('cssfiles/admin/dashboard.b7cfd0a0d301.css') }}?v={{ filemtime(public_path('cssfiles/admin/dashboard.b7cfd0a0d301.css')) }}">
 @endpush
 
 @php
@@ -22,16 +22,7 @@
     {{-- =====================================================
          WELCOME / SNAPSHOT
          ===================================================== --}}
-    <section class="dashboard-hero">
-        <div class="dashboard-hero-copy">
-            <span class="eyebrow">ADMIN WORKSPACE</span>
-            <h2>Know what needs attention.</h2>
-            <p>
-                A simple snapshot of your directory, FAQs, citizen requests, and shared team work.
-                Use the cards below to jump straight to the area that needs you.
-            </p>
-        </div>
-
+    <section class="dashboard-hero" aria-label="Dashboard actions">
         <details class="admin-export-menu">
             <summary class="dashboard-export-button" aria-label="Export dashboard report">
                 <i class="ph-light ph-export" aria-hidden="true"></i>
@@ -443,7 +434,7 @@
 
     {{-- Collaboration task modal --}}
     <div class="dashboard-collaboration-modal" id="collaboration-modal" hidden aria-hidden="true">
-        <div class="dashboard-collaboration-modal-backdrop" data-close-collaboration-modal></div>
+        <div class="dashboard-collaboration-modal-backdrop"></div>
         <section class="dashboard-collaboration-modal-card" role="dialog" aria-modal="true" aria-labelledby="collaboration-modal-title">
             <div class="dashboard-collaboration-modal-header">
                 <div>
