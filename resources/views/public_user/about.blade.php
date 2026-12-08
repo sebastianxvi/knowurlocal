@@ -21,6 +21,7 @@
     <meta name="theme-color" content="#f8faf8">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/pwa-icon-192.png') }}">
+    <meta name="description" content="Explore KNOWURLOCAL’s agency information, map, FAQs, agency evaluations, and helpdesk tools for San Jose, Occidental Mindoro.">
     <title>KNOWURLOCAL | About</title>
 
 
@@ -105,6 +106,12 @@
     ></script>
 
     <link rel="stylesheet" href="{{ asset('cssfiles/public_user/typography.css') }}?v=20261104-field-focus-reset&build={{ file_exists(public_path('cssfiles/public_user/typography.css')) ? filemtime(public_path('cssfiles/public_user/typography.css')) : time() }}">
+    <link rel="stylesheet" href="{{ asset('cssfiles/public_user/ambient-effects.css') }}?v={{ filemtime(public_path('cssfiles/public_user/ambient-effects.css')) }}">
+
+    <script
+        src="{{ asset('jsfiles/public_user/ambient-effects.js') }}?v={{ filemtime(public_path('jsfiles/public_user/ambient-effects.js')) }}"
+        defer
+    ></script>
 </head>
 
 
@@ -198,18 +205,17 @@
                     <h1>
                         Know where to go.
                         <span>
-                            Before you go.
+                            Go prepared.
                         </span>
                     </h1>
 
 
                     <p class="about-hero-description">
 
-                        KNOWURLOCAL helps citizens discover
-                        local government agencies and organizations,
-                        understand the information they need,
-                        and get answers to common questions
-                        before making the trip.
+                        Find participating agencies and community
+                        organizations in San Jose, review the details
+                        they share, and use the map, FAQs, or helpdesk
+                        to plan your next step.
 
                     </p>
 
@@ -257,6 +263,16 @@
 
                     </div>
 
+                    <img
+                        class="about-guide-mascot"
+                        src="{{ asset('images/knowurlocal-map-guide-small.png') }}"
+                        alt=""
+                        aria-hidden="true"
+                        width="512"
+                        height="546"
+                        decoding="async"
+                    >
+
                 </div>
 
 
@@ -291,7 +307,7 @@
                             </div>
 
                             <span>
-                                LOCAL INFORMATION
+                                SAMPLE PREVIEW
                             </span>
 
                         </div>
@@ -312,9 +328,9 @@
                             <input
                                 type="text"
                                 id="aboutPreviewSearch"
-                                placeholder="Find an agency..."
+                                placeholder="Try agency, hours, or map…"
                                 autocomplete="off"
-                                aria-label="Search local information"
+                                aria-label="Explore the sample agency and map preview"
                             >
 
                         </div>
@@ -416,6 +432,8 @@
                         <div
                             class="about-preview-empty"
                             id="aboutPreviewEmpty"
+                            role="status"
+                            aria-live="polite"
                         >
 
                             <i
@@ -427,7 +445,7 @@
                             ></i>
 
                             <span>
-                                No matching information
+                                No sample match. Try agency, hours, or map.
                             </span>
 
                         </div>
@@ -486,7 +504,7 @@
                                 <div>
 
                                     <strong>
-                                        Local Agency
+                                        Sample agency
                                     </strong>
 
                                     <small>
@@ -774,32 +792,30 @@
 
                         <p class="about-lead">
 
-                            KNOWURLOCAL is an information-access
-                            platform designed to help citizens of
-                            San Jose, Occidental Mindoro find basic
-                            information about local government
-                            agencies and organizations.
+                            KNOWURLOCAL brings information about
+                            participating agencies and community
+                            organizations in San Jose, Occidental
+                            Mindoro into one place.
 
                         </p>
 
 
                         <p>
 
-                            Instead of searching through different
-                            sources or traveling to an office simply
-                            to ask a basic question, citizens can
-                            start by checking the information
-                            available through the system.
+                            Start with the details each organization
+                            shares—services, office hours, contact
+                            information, and location—then decide
+                            what to do next.
 
                         </p>
 
 
                         <p>
 
-                            Agency information, services, locations,
-                            office hours, contact details, FAQs,
-                            and submitted questions are brought
-                            together in one place.
+                            Use FAQs and the assistant for common
+                            questions, send a helpdesk inquiry when
+                            you need more help, and share feedback
+                            about an agency after your experience.
 
                         </p>
 
@@ -1395,9 +1411,9 @@
 
                         <p>
 
-                            The system brings together the basic
-                            details citizens commonly need when
-                            looking for a local agency or organization.
+                            Browse agency details, published community
+                            feedback, and tools to ask questions and
+                            follow replies.
 
                         </p>
 
@@ -1609,10 +1625,45 @@
                                 </h3>
 
                                 <p>
-                                    Find answers to common agency-related
-                                    questions or submit your own question
-                                    when the information you need is not
-                                    already available.
+                                    Check common answers, ask the assistant,
+                                    or send a helpdesk question when you
+                                    still need information.
+                                </p>
+
+                            </div>
+
+                        </article>
+
+
+                        <article
+                            class="
+                                about-discover-item
+                                about-reveal
+                            "
+                        >
+
+                            <div class="about-discover-icon">
+
+                                <i
+                                    class="
+                                        ph-light
+                                        ph-star
+                                    "
+                                    aria-hidden="true"
+                                ></i>
+
+                            </div>
+
+                            <div>
+
+                                <h3>
+                                    Agency Evaluations
+                                </h3>
+
+                                <p>
+                                    Read published ratings and share
+                                    optional feedback. Your identity stays
+                                    hidden unless you choose to show it.
                                 </p>
 
                             </div>
@@ -1660,10 +1711,10 @@
 
                     <p>
 
-                        KNOWURLOCAL provides a way for users
-                        to submit questions when the information
-                        they need is not already covered by
-                        available FAQs.
+                        If FAQs and agency information don’t answer
+                        your question, send it to the helpdesk. Return
+                        to My Inquiries to read replies, follow up,
+                        or confirm that an issue is resolved.
 
                     </p>
 
@@ -1746,11 +1797,11 @@
                         </div>
 
                         <h3>
-                            Track
+                            Follow up
                         </h3>
 
                         <p>
-                            Keep track of your submitted inquiry.
+                            Find your inquiry again in My Inquiries.
                         </p>
 
                     </article>
@@ -1795,11 +1846,11 @@
                         </div>
 
                         <h3>
-                            Receive
+                            Read and respond
                         </h3>
 
                         <p>
-                            Review the response when it becomes available.
+                            Read replies, follow up, or confirm resolution.
                         </p>
 
                     </article>
@@ -1824,10 +1875,10 @@
 
                     <p>
 
-                        Questions and responses are intended to
-                        provide information and guidance. Official
-                        agency requirements and decisions should
-                        still be confirmed with the concerned office.
+                        New replies and evaluation updates appear in
+                        Notifications. Helpdesk responses are for
+                        information and guidance; confirm official
+                        requirements and decisions with the agency.
 
                     </p>
 
@@ -1976,10 +2027,9 @@
 
                         <p>
 
-                            Use the interactive map to explore
-                            agency locations and get a better idea
-                            of where you need to go before making
-                            the trip.
+                            Browse participating agency locations,
+                            open directions, and check the details
+                            before you make the trip.
 
                         </p>
 
@@ -2101,7 +2151,7 @@
                                 ></i>
 
                                 <span>
-                                    A local information and helpdesk platform
+                                    A local information and helpdesk platform that includes agency feedback
                                 </span>
 
                             </li>
@@ -2173,12 +2223,30 @@
                                 ></i>
 
                                 <span>
-                                    A way to submit questions when
-                                    available information does not
-                                    answer what you need
+                                    A place to submit questions and
+                                    manage replies through My Inquiries
                                 </span>
 
                             </li>
+
+
+                            <li>
+
+                                <i
+                                    class="
+                                        ph-light
+                                        ph-check-circle
+                                    "
+                                    aria-hidden="true"
+                                ></i>
+
+                                <span>
+                                    A place to read published evaluations
+                                    and share feedback anonymously by default
+                                </span>
+
+                            </li>
+
 
                         </ul>
 

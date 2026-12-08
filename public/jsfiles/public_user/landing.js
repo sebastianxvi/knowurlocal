@@ -1059,7 +1059,12 @@ const journeyMetrics = {
     routeLength: 0,
     routeRect: null,
     journeyRect: null,
+    routeSamples: [],
+    scrollXAtMeasurement: 0,
+    scrollYAtMeasurement: 0,
 };
+
+let routeUnderlayTargets = new Set();
 
 
 /*
@@ -1109,6 +1114,36 @@ const refreshJourneyMetrics = () => {
      */
     journeyMetrics.journeyRect =
         journey.getBoundingClientRect();
+
+
+    journeyMetrics.scrollXAtMeasurement =
+        window.scrollX;
+
+
+    journeyMetrics.scrollYAtMeasurement =
+        window.scrollY;
+
+
+    const sampleCount =
+        Math.min(
+            260,
+            Math.max(
+                48,
+                Math.ceil(journeyMetrics.routeRect.height / 28)
+            )
+        );
+
+
+    journeyMetrics.routeSamples =
+        Array.from(
+            { length: sampleCount },
+            (_, index) =>
+                routeBase.getPointAtLength(
+                    journeyMetrics.routeLength *
+                    index /
+                    (sampleCount - 1)
+                )
+        );
 
 };
 
@@ -1287,6 +1322,68 @@ const svgPointToJourneyPosition = (
 
 
 /*
+ * When the route passes behind visible copy or a card, soften
+ * only those intersected elements so the route remains visible.
+ */
+const updateRouteUnderlay = () => {
+
+    if (!routeMarker) {
+        return;
+    }
+
+    const nextTargets = new Set();
+    const registerTargetAt = (x, y) => {
+        if (x < 0 || x > window.innerWidth || y < 0 || y > window.innerHeight) return;
+
+        const hit = document.elementFromPoint(x, y);
+        const candidate = hit?.closest(
+            '.landing-hero-preview, .landing-discover-panel, .landing-information-panel, .landing-location-panel, .landing-chat-preview'
+        ) || hit?.closest(
+            'h1, h2, h3, p, li, a, button, article, [data-reveal]'
+        );
+
+        if (!candidate?.closest('.landing-main')) return;
+        if (nextTargets.has(candidate)) return;
+
+        let ancestor = candidate;
+        while (ancestor && !ancestor.classList.contains('landing-main')) {
+            if (Number.parseFloat(getComputedStyle(ancestor).opacity) < 0.08) return;
+            ancestor = ancestor.parentElement;
+        }
+
+        nextTargets.add(candidate);
+    };
+
+    const routeRect = journeyMetrics.routeRect;
+    const scrollDeltaX = window.scrollX - journeyMetrics.scrollXAtMeasurement;
+    const scrollDeltaY = window.scrollY - journeyMetrics.scrollYAtMeasurement;
+
+    journeyMetrics.routeSamples.forEach((point) => {
+        const x = routeRect.left + (point.x / 100) * routeRect.width - scrollDeltaX;
+        const y = routeRect.top + (point.y / 1000) * routeRect.height - scrollDeltaY;
+        registerTargetAt(x, y);
+    });
+
+    const markerRect = routeMarker.getBoundingClientRect();
+    registerTargetAt(
+        markerRect.left + markerRect.width / 2,
+        markerRect.top + markerRect.height / 2
+    );
+
+    routeUnderlayTargets.forEach((target) => {
+        if (!nextTargets.has(target)) target.classList.remove('landing-route-underlay');
+    });
+
+    nextTargets.forEach((target) => {
+        if (!routeUnderlayTargets.has(target)) target.classList.add('landing-route-underlay');
+    });
+
+    routeUnderlayTargets = nextTargets;
+
+};
+
+
+/*
  * Update everything visually associated with the route.
  *
  * This function is intentionally kept lightweight because it
@@ -1373,6 +1470,9 @@ const updateJourneyProgress = () => {
 
     routeMarker.style.top =
         `${position.top}px`;
+
+
+    updateRouteUnderlay();
 
 
     /*

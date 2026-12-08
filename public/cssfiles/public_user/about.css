@@ -5213,3 +5213,56 @@
         opacity: .6;
     }
 }
+
+
+/* Keep the illustrated guide close to the hero copy at every screen size. */
+.about-hero-content {
+    position: relative;
+}
+
+.about-guide-mascot {
+    position: absolute;
+    z-index: 3;
+    top: -102px;
+    right: -58px;
+    display: block;
+    width: clamp(112px, 11vw, 138px);
+    height: auto;
+    pointer-events: none;
+    filter: drop-shadow(0 12px 18px rgba(37, 55, 95, .15));
+    transform-origin: center bottom;
+    animation: kyl-map-guide-float 4.8s ease-in-out .35s infinite;
+}
+
+.about-discover-item:nth-child(7) {
+    --reveal-delay: 420ms;
+}
+
+@keyframes kyl-map-guide-float {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-8px) rotate(1deg); }
+}
+
+@media (max-width: 1024px) {
+    .about-guide-mascot {
+        top: -78px;
+        right: 12px;
+        width: 122px;
+    }
+}
+
+@media (max-width: 767px) {
+    .about-guide-mascot {
+        position: relative;
+        top: auto;
+        right: auto;
+        width: 100px;
+        margin: 10px 0 -42px auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .about-guide-mascot {
+        animation: none;
+    }
+}

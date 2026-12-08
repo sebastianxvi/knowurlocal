@@ -55,6 +55,7 @@
     >
 
     <link rel="stylesheet" href="{{ asset('cssfiles/public_user/typography.css') }}?v=20261104-field-focus-reset&build={{ file_exists(public_path('cssfiles/public_user/typography.css')) ? filemtime(public_path('cssfiles/public_user/typography.css')) : time() }}">
+    <link rel="stylesheet" href="{{ asset('cssfiles/public_user/ambient-effects.css') }}?v={{ filemtime(public_path('cssfiles/public_user/ambient-effects.css')) }}">
 </head>
 
 
@@ -312,9 +313,11 @@
             </svg>
 
 
-            {{-- =================================================
-                 JOURNEY MARKER
-                 ================================================= --}}
+        </div>
+
+
+        {{-- Keep the moving marker above section stacking contexts. --}}
+        <div class="landing-route-marker-layer" aria-hidden="true">
 
             <div
                 class="landing-route-marker"
@@ -387,11 +390,10 @@
 
                         <p class="landing-hero-description">
 
-                            Find the government agencies and local
-                            organizations you need in San Jose,
-                            Occidental Mindoro - understand what they
-                            offer, know when to visit, and get answers
-                            before you make the trip.
+                            Find participating government agencies and
+                            community organizations in San Jose, review
+                            the details they share, and ask a question
+                            when you need help planning your next step.
 
                         </p>
 
@@ -482,8 +484,7 @@
                                 </span>
 
                                 <p>
-                                    Where can I get help with
-                                    government documents?
+                                    Where can I check the requirements for a local service?
                                 </p>
 
                             </div>
@@ -502,10 +503,8 @@
                                 </span>
 
                                 <p>
-                                    Explore nearby agencies, check
-                                    their services and office hours,
-                                    then view their location before
-                                    visiting.
+                                    Check an agency’s listed services and FAQs,
+                                    or send a question if you still need help.
                                 </p>
 
                             </div>
@@ -513,21 +512,33 @@
 
                             {{-- PREVIEW ACTION --}}
 
-                            <div
-                                class="landing-preview-actions"
+                            <a
+                                href="{{ route('map') }}"
+                                class="landing-preview-actions landing-preview-link"
                                 data-reveal="up"
                                 data-reveal-delay="3"
                             >
 
                                 <span>
-                                    FIND THE RIGHT OFFICE
+                                    OPEN THE AGENCY MAP
                                 </span>
 
-                                <i class="ph-light ph-arrow-up-right"></i>
+                                <i class="ph-light ph-arrow-up-right" aria-hidden="true"></i>
 
-                            </div>
+                            </a>
 
                         </div>
+
+                        <img
+                            class="landing-guide-mascot"
+                            src="{{ asset('images/knowurlocal-map-guide-small.png') }}"
+                            alt=""
+                            aria-hidden="true"
+                            width="512"
+                            height="546"
+                            fetchpriority="high"
+                            decoding="async"
+                        >
 
                     </div>
 
@@ -880,6 +891,37 @@
 
                             </div>
 
+
+                            {{-- COMMUNITY FEEDBACK --}}
+
+                            <div
+                                class="landing-information-item"
+                                data-reveal="up"
+                                data-reveal-delay="4"
+                            >
+
+                                <div class="landing-information-icon">
+
+                                    <i class="ph-light ph-star" aria-hidden="true"></i>
+
+                                </div>
+
+
+                                <div>
+
+                                    <strong>
+                                        Community feedback
+                                    </strong>
+
+                                    <p>
+                                        Read published agency evaluations
+                                        and share your experience.
+                                    </p>
+
+                                </div>
+
+                            </div>
+
                         </div>
 
                     </div>
@@ -933,9 +975,9 @@
 
                         <p class="landing-section-description">
 
-                            View an organization's location on the
-                            map and use navigation features to make
-                            your journey easier.
+                            Browse participating office locations,
+                            open directions, and check the details
+                            before you make the trip.
 
                         </p>
 
@@ -1082,9 +1124,9 @@
 
                         <p class="landing-section-description">
 
-                            Get answers to common questions and submit
-                            your own questions when the information you
-                            need is not already available.
+                            Check FAQs, ask the assistant, or send a
+                            helpdesk question. You can return to My
+                            Inquiries to read replies and follow up.
 
                         </p>
 
@@ -1411,6 +1453,11 @@
 
     <script
         src="{{ asset('jsfiles/public_user/landing.js') }}"
+        defer
+    ></script>
+
+    <script
+        src="{{ asset('jsfiles/public_user/ambient-effects.js') }}?v={{ filemtime(public_path('jsfiles/public_user/ambient-effects.js')) }}"
         defer
     ></script>
 

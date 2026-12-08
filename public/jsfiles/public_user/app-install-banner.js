@@ -56,9 +56,6 @@
     const isSamsungInternet = /SamsungBrowser/i.test(ua);
     const isSafari = /Safari/i.test(ua) && !/Chrome|CriOS|Edg|FxiOS/i.test(ua);
     const dismissedKey = 'knowurlocal-app-banner-dismissed';
-    const androidDownloadUrl = banner.dataset.androidApkUrl || '/app/android/download';
-    const androidStatusUrl = banner.dataset.androidApkStatusUrl || '/app/android/download/status';
-    let androidApkState = isAndroid && !isNativeAndroidApp ? 'checking' : 'not-applicable';
 
     const isInstalled = () =>
         isNativeAndroidApp ||
@@ -126,9 +123,9 @@
         note: 'The shortcut opens the KNOWURLOCAL website. On supported iOS versions, it can open in a standalone, app-like view.'
     });
 
-    const showAndroidFallbackInstructions = () => setDialogContent({
-        title: 'Add KNOWURLOCAL to your Home Screen',
-        description: 'The native Android APK is not currently published for download. You can still add a KNOWURLOCAL shortcut using your browser’s built-in Home Screen or install option.',
+    const showAndroidPwaInstructions = () => setDialogContent({
+        title: 'Install KNOWURLOCAL',
+        description: 'Install the KNOWURLOCAL web app directly from your browser for quick, app-like access.',
         steps: isSamsungInternet ? [
             'Open the Samsung Internet menu.',
             'Choose “Add page to”, then select “Home screen”.',
@@ -142,7 +139,7 @@
             'Choose “Install app” or “Add to Home screen”.',
             'Confirm the installation.'
         ],
-        note: 'This adds the web app or a website shortcut; it does not install the separate Android APK. If your browser offers an Install option, use it to get the app-like PWA experience.'
+        note: 'Depending on your browser, this installs the web app or adds a Home Screen shortcut.'
     });
 
     const showDesktopInstructions = () => {
@@ -187,7 +184,7 @@
     const showPwaFallback = async () => {
         const promptEvent = installState.deferredPrompt;
         if (!promptEvent) {
-            if (isAndroid) showAndroidFallbackInstructions();
+            if (isAndroid) showAndroidPwaInstructions();
             else if (isDesktop) showDesktopInstructions();
             else showGenericWebInstructions();
             return;
@@ -201,38 +198,13 @@
                 hideBanner();
                 if (help) help.hidden = true;
             } else {
-                if (isAndroid) showAndroidFallbackInstructions();
+                if (isAndroid) showAndroidPwaInstructions();
                 else showDesktopInstructions();
             }
         } catch (_) {
             installState.deferredPrompt = null;
-            if (isAndroid) showAndroidFallbackInstructions();
+            if (isAndroid) showAndroidPwaInstructions();
             else showDesktopInstructions();
-        }
-    };
-
-    const checkAndroidApk = async () => {
-        if (!isAndroid || isNativeAndroidApp) return;
-        if (action) action.disabled = true;
-        if (actionLabel) actionLabel.textContent = 'Checking app...';
-        try {
-            const response = await fetch(androidStatusUrl, {
-                method: 'GET',
-                credentials: 'same-origin',
-                cache: 'no-store',
-                headers: { Accept: 'application/json' }
-            });
-            if (!response.ok) throw new Error(`APK status returned ${response.status}`);
-            const payload = await response.json();
-            androidApkState = payload?.available === true ? 'available' : 'unavailable';
-        } catch (error) {
-            console.warn('[KNOWURLOCAL] Android APK availability check failed:', error);
-            androidApkState = 'unavailable';
-        } finally {
-            if (action) action.disabled = false;
-            if (actionLabel) actionLabel.textContent =
-                androidApkState === 'available' ? 'Download Android App' : 'Install App';
-            syncBannerLayout();
         }
     };
 
@@ -241,52 +213,11 @@
             showIOSInstructions();
             return;
         }
-
-        if (isAndroid) {
-            if (androidApkState === 'checking') {
-                if (help) {
-                    help.textContent = 'Checking Android app availability. Please try again in a moment.';
-                    help.hidden = false;
-                }
-                syncBannerLayout();
-                return;
-            }
-
-            if (androidApkState === 'available') {
-                // Verify the download route itself before navigating to the APK.
-                // This catches a stale status result, missing file, permission error,
-                // or server-side download failure before the browser starts a transfer.
-                try {
-                    const downloadCheck = await fetch(androidDownloadUrl, {
-                        method: 'HEAD',
-                        credentials: 'same-origin',
-                        cache: 'no-store',
-                        headers: { Accept: 'application/vnd.android.package-archive' }
-                    });
-                    if (!downloadCheck.ok) {
-                        throw new Error(`APK download preflight returned ${downloadCheck.status}`);
-                    }
-                    window.location.assign(androidDownloadUrl);
-                    return;
-                } catch (error) {
-                    console.warn('[KNOWURLOCAL] Android APK download preflight failed; using web-app fallback:', error);
-                    androidApkState = 'unavailable';
-                }
-            }
-
-            // Missing APK or failed preflight: use the browser's PWA prompt when
-            // available; otherwise show browser-specific manual Home Screen steps.
-            await showPwaFallback();
-            return;
-        }
-
-        // Desktop/laptop: use the browser's PWA install prompt, never the Android APK.
         await showPwaFallback();
     };
 
     if (actionLabel) {
         if (isIOS) actionLabel.textContent = 'How to add';
-        else if (isAndroid) actionLabel.textContent = 'Download App';
         else actionLabel.textContent = 'Install App';
     }
 
@@ -298,8 +229,6 @@
         showBanner();
     }
 
-    if (isAndroid && !isNativeAndroidApp) checkAndroidApk();
-
     if ('ResizeObserver' in window) {
         const observer = new ResizeObserver(syncBannerLayout);
         observer.observe(banner);
@@ -308,9 +237,7 @@
     }
 
     window.addEventListener('kyl:pwa-install-available', () => {
-        if (actionLabel && !(isAndroid && androidApkState === 'available')) {
-            actionLabel.textContent = isAndroid ? 'Install App' : 'Install App';
-        }
+        if (actionLabel && !isIOS) actionLabel.textContent = 'Install App';
         syncBannerLayout();
     });
 

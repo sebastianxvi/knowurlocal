@@ -1,0 +1,140 @@
+/* Quiet, map-inspired motion shared by the public landing and About pages. */
+.ambient-effects-section {
+    position: relative;
+    isolation: isolate;
+}
+
+.ambient-effects-layer {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+
+.ambient-effects-glyph {
+    --ambient-x: 0px;
+    --ambient-y: 0px;
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: var(--ambient-size, 38px);
+    height: var(--ambient-size, 38px);
+    color: var(--ambient-color, #3e5fb6);
+    opacity: var(--ambient-opacity, .36);
+    transform: translate3d(var(--ambient-x), var(--ambient-y), 0);
+    transition: transform 560ms cubic-bezier(.2, .75, .25, 1);
+}
+
+.ambient-effects-glyph > i {
+    display: block;
+    font-size: var(--ambient-size, 38px);
+    line-height: 1;
+    animation: ambient-drift var(--ambient-duration, 8s) ease-in-out var(--ambient-delay, 0s) infinite;
+}
+
+.ambient-effects-glyph:nth-child(2) > i {
+    animation-name: ambient-drift-tilt;
+}
+
+.ambient-effects-glyph:nth-child(3) > i {
+    animation-name: ambient-drift-orbit;
+}
+
+.ambient-effects-glyph:nth-child(3n + 2) {
+    --ambient-color: #168b83;
+}
+
+.ambient-effects-glyph.is-touched {
+    transition-duration: 220ms;
+}
+
+.ambient-effects-glyph--route {
+    --ambient-size: 40px;
+    --ambient-opacity: .25;
+}
+
+.ambient-effects-section[data-ambient-tone="dark"] .ambient-effects-glyph {
+    --ambient-color: #dbe7ff;
+    --ambient-opacity: .24;
+}
+
+.landing-hero > .ambient-effects-layer,
+.landing-section:not(.landing-arrive) > .ambient-effects-layer {
+    z-index: 0;
+}
+
+.landing-hero > .landing-hero-inner,
+.landing-section:not(.landing-arrive) > .landing-container,
+.landing-section:not(.landing-arrive) > .landing-section-inner,
+.landing-section:not(.landing-arrive) > .landing-section-inner-reverse,
+.landing-arrive > .landing-arrive-inner,
+.about-hero > .about-hero-grid,
+.about-section:not(.about-cta) > .about-container,
+.about-cta > .about-container {
+    position: relative;
+    z-index: 1;
+}
+
+.about-hero > .ambient-effects-layer,
+.about-section > .ambient-effects-layer {
+    z-index: 0;
+}
+
+/* Let the journey line and marker sit above section backgrounds,
+   while each foreground content group stays in front of them. */
+.landing-hero.ambient-effects-section,
+.landing-section.ambient-effects-section:not(.landing-arrive),
+.landing-arrive.ambient-effects-section {
+    z-index: auto;
+    isolation: auto;
+}
+
+.landing-hero.ambient-effects-section > .landing-hero-inner,
+.landing-section.ambient-effects-section:not(.landing-arrive) > .landing-container,
+.landing-section.ambient-effects-section:not(.landing-arrive) > .landing-section-inner,
+.landing-section.ambient-effects-section:not(.landing-arrive) > .landing-section-inner-reverse,
+.landing-arrive.ambient-effects-section > .landing-arrive-inner {
+    z-index: 5;
+}
+
+.landing-arrive.ambient-effects-section::before,
+.landing-arrive.ambient-effects-section::after {
+    z-index: 0;
+}
+
+@keyframes ambient-drift {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(-5deg); }
+    50% { transform: translate3d(0, -9px, 0) rotate(5deg); }
+}
+
+@keyframes ambient-drift-tilt {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(8deg); }
+    50% { transform: translate3d(0, 8px, 0) rotate(-8deg); }
+}
+
+@keyframes ambient-drift-orbit {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(2px, -7px, 0) rotate(12deg); }
+}
+
+@media (max-width: 760px) {
+    .ambient-effects-glyph {
+        opacity: calc(var(--ambient-opacity, .36) * .82);
+    }
+
+    .ambient-effects-glyph--route {
+        --ambient-size: 34px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ambient-effects-glyph,
+    .ambient-effects-glyph > i,
+    .ambient-effects-glyph.is-touched {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+    }
+}

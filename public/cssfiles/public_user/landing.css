@@ -4801,6 +4801,24 @@ body {
 .landing-route-marker {
     z-index: 8;
 }
+.landing-route-marker-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.landing-route-underlay {
+    filter: opacity(.72);
+    transition: filter 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-route-underlay {
+        transition: none;
+    }
+}
 
 /* A quiet cartographic motif gives the light sections more depth
    without competing with copy, cards, or the journey line. */
@@ -4924,5 +4942,73 @@ body {
         width: 310px;
         right: -36%;
         top: 12%;
+    }
+}
+
+
+/* A real mascot illustration adds a friendly cue without crowding the page. */
+.landing-hero-visual {
+    overflow: visible;
+}
+
+.landing-guide-mascot {
+    position: absolute;
+    z-index: 6;
+    right: -10px;
+    bottom: -58px;
+    display: block;
+    width: clamp(116px, 12vw, 146px);
+    height: auto;
+    object-fit: contain;
+    animation: kyl-map-guide-float 4.8s ease-in-out infinite;
+    transform-origin: center bottom;
+    pointer-events: none;
+    filter: drop-shadow(0 12px 18px rgba(37, 55, 95, .15));
+}
+
+.landing-preview-link {
+    color: var(--color-brand);
+    text-decoration: none;
+    transition: color var(--transition-standard);
+}
+
+.landing-preview-link > i {
+    transition: transform var(--transition-standard);
+}
+
+.landing-preview-link:hover {
+    color: var(--color-brand-dark);
+}
+
+.landing-preview-link:hover > i {
+    transform: translate(2px, -2px);
+}
+
+.landing-preview-link:focus-visible {
+    outline: 3px solid rgba(82, 114, 201, .42);
+    outline-offset: -3px;
+}
+
+@keyframes kyl-map-guide-float {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-6px) rotate(1deg); }
+}
+
+@media (max-width: 760px) {
+    .landing-hero-visual {
+        min-height: 356px;
+        margin-bottom: 68px;
+    }
+
+    .landing-guide-mascot {
+        right: 0;
+        bottom: -62px;
+        width: clamp(70px, 25vw, 92px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-guide-mascot {
+        animation: none;
     }
 }

@@ -395,7 +395,14 @@ if (previewSearch) {
                 "map",
                 "services",
                 "information",
-                "local"
+                "local",
+                "hours",
+                "hour",
+                "contact",
+                "faq",
+                "faqs",
+                "question",
+                "questions"
             ];
 
 
