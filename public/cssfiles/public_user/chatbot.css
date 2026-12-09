@@ -2437,9 +2437,10 @@ body {
 }
 
 .message > .bubble {
+    box-sizing: border-box;
     width: fit-content;
-    max-width: min(88%, 540px);
-    padding: 13px 16px;
+    max-width: min(94%, 620px);
+    padding: 14px 18px;
     border-radius: 17px;
     font-size: 13px;
     line-height: 1.7;
@@ -2448,6 +2449,7 @@ body {
 }
 
 .message.user > .bubble {
+    min-width: min(240px, 100%);
     background: linear-gradient(145deg, #edf2ff 0%, #e8eefb 100%);
     border-color: rgba(82, 114, 201, 0.11);
     border-radius: 17px 17px 5px 17px;
@@ -2455,6 +2457,7 @@ body {
 }
 
 .message.bot > .bubble {
+    min-width: min(400px, 100%);
     background: #f5f7fc;
     border-color: #e8edf7;
     border-radius: 5px 17px 17px 17px;
@@ -2609,10 +2612,18 @@ body {
     }
 
     .message > .bubble {
-        max-width: 94%;
-        padding: 12px 14px;
+        max-width: 100%;
+        padding: 13px 16px;
         font-size: 12.5px;
         line-height: 1.65;
+    }
+
+    .message.user > .bubble {
+        min-width: min(210px, 100%);
+    }
+
+    .message.bot > .bubble {
+        min-width: min(280px, 100%);
     }
 
     .message.bot.is-loading {
