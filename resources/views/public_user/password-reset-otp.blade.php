@@ -171,7 +171,7 @@
                                 <input
                                     type="text"
                                     class="otp-input"
-                                    maxlength="1"
+                                    maxlength="6"
                                     inputmode="numeric"
                                     autocomplete="{{ $i === 0 ? 'one-time-code' : 'off' }}"
                                     aria-label="Verification digit {{ $i + 1 }}"
@@ -303,18 +303,48 @@
          */
         const otpForm = document.getElementById('passwordResetOtpForm');
 
+        function fillOtpFromText(text) {
+            const digits = String(text || '').replace(/\D/g, '').slice(0, otpInputs.length);
+            if (!digits) return false;
+
+            otpInputs.forEach((input, index) => {
+                input.value = digits[index] || '';
+            });
+
+            updateHiddenOtp();
+            otpInputs[Math.min(digits.length, otpInputs.length - 1)]?.focus();
+            autoSubmitOtp();
+            return true;
+        }
+
 
         /*
          * Prevent non-numeric characters from being entered.
          */
         otpInputs.forEach((input, index) => {
 
+            // Clipboard suggestions on mobile can arrive as input events
+            // instead of the browser's normal paste event.
+            input.addEventListener('beforeinput', function (event) {
+                const incoming = event.data || '';
+                if (incoming.replace(/\D/g, '').length > 1) {
+                    event.preventDefault();
+                    fillOtpFromText(incoming);
+                }
+            });
+
             input.addEventListener('input', function () {
+
+                const digits = this.value.replace(/\D/g, '');
+                if (digits.length > 1) {
+                    fillOtpFromText(digits);
+                    return;
+                }
 
                 /*
                  * Remove every character except numbers.
                  */
-                this.value = this.value.replace(/\D/g, '');
+                this.value = digits;
 
 
                 /*
@@ -358,32 +388,14 @@
              * Handle pasting a complete six-digit OTP.
              */
             input.addEventListener('paste', function (event) {
-
-                event.preventDefault();
-
                 const pasted = (
                     event.clipboardData ||
                     window.clipboardData
                 )
-                    .getData('text')
-                    .replace(/\D/g, '')
-                    .slice(0, 6);
-
-
-                pasted.split('').forEach((digit, pastedIndex) => {
-
-                    if (otpInputs[pastedIndex]) {
-
-                        otpInputs[pastedIndex].value = digit;
-
-                    }
-
-                });
-
-
-                updateHiddenOtp();
-
-                autoSubmitOtp();
+                    .getData('text');
+                if (!pasted.replace(/\D/g, '')) return;
+                event.preventDefault();
+                fillOtpFromText(pasted);
 
             });
 

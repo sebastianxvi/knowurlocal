@@ -259,9 +259,34 @@
         if (otpValue) otpValue.value = otpDigits.map(input => input.value).join('');
     }
 
+    function fillOtpFromText(text) {
+        const digits = String(text || '').replace(/\D/g, '').slice(0, otpDigits.length);
+        if (!digits) return false;
+
+        otpDigits.forEach((input, index) => { input.value = digits[index] || ''; });
+        syncOtpValue();
+        otpDigits[Math.min(digits.length, otpDigits.length - 1)]?.focus();
+        return true;
+    }
+
     otpDigits.forEach((input, index) => {
+        // Mobile clipboard suggestions may be sent as beforeinput/input instead
+        // of the standard paste event.
+        input.addEventListener('beforeinput', event => {
+            const incoming = event.data || '';
+            if (incoming.replace(/\D/g, '').length > 1) {
+                event.preventDefault();
+                fillOtpFromText(incoming);
+            }
+        });
+
         input.addEventListener('input', () => {
-            input.value = input.value.replace(/\D/g, '').slice(-1);
+            const digits = input.value.replace(/\D/g, '');
+            if (digits.length > 1) {
+                fillOtpFromText(digits);
+                return;
+            }
+            input.value = digits.slice(-1);
             syncOtpValue();
             if (input.value && index < otpDigits.length - 1) otpDigits[index + 1].focus();
         });
@@ -275,12 +300,10 @@
             }
         });
         input.addEventListener('paste', event => {
-            const pasted = (event.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
-            if (!pasted) return;
+            const pasted = event.clipboardData?.getData('text') || '';
+            if (!pasted.replace(/\D/g, '')) return;
             event.preventDefault();
-            otpDigits.forEach((digit, digitIndex) => { digit.value = pasted[digitIndex] || ''; });
-            syncOtpValue();
-            otpDigits[Math.min(pasted.length, otpDigits.length - 1)]?.focus();
+            fillOtpFromText(pasted);
         });
     });
 

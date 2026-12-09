@@ -178,10 +178,10 @@
 
             <form id="profilePasswordOtpForm" class="profile-modal-form" hidden>
                 <p class="profile-password-explainer">Enter the 6-digit code sent to <strong>{{ $user->email }}</strong>.</p>
-                <input type="hidden" name="otp" id="profilePasswordOtpValue" autocomplete="one-time-code">
+                <input type="hidden" name="otp" id="profilePasswordOtpValue" autocomplete="off">
                 <div class="profile-otp-inputs" role="group" aria-label="Six-digit email verification code">
                     @for($digit = 1; $digit <= 6; $digit++)
-                        <input type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="OTP digit {{ $digit }}" autocomplete="one-time-code">
+                        <input type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{1,6}" aria-label="OTP digit {{ $digit }}" autocomplete="{{ $digit === 1 ? 'one-time-code' : 'off' }}">
                     @endfor
                 </div>
                 <p class="profile-otp-status" id="profileOtpStatus" aria-live="polite"></p>

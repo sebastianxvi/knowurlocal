@@ -454,7 +454,7 @@
 
                     <input
                         type="text"
-                        maxlength="1"
+                        maxlength="6"
                         inputmode="numeric"
                         autocomplete="one-time-code"
                         pattern="[0-9]"
@@ -463,7 +463,7 @@
 
                     <input
                         type="text"
-                        maxlength="1"
+                        maxlength="6"
                         inputmode="numeric"
                         pattern="[0-9]"
                         aria-label="OTP digit 2"
@@ -471,7 +471,7 @@
 
                     <input
                         type="text"
-                        maxlength="1"
+                        maxlength="6"
                         inputmode="numeric"
                         pattern="[0-9]"
                         aria-label="OTP digit 3"
@@ -479,7 +479,7 @@
 
                     <input
                         type="text"
-                        maxlength="1"
+                        maxlength="6"
                         inputmode="numeric"
                         pattern="[0-9]"
                         aria-label="OTP digit 4"
@@ -487,7 +487,7 @@
 
                     <input
                         type="text"
-                        maxlength="1"
+                        maxlength="6"
                         inputmode="numeric"
                         pattern="[0-9]"
                         aria-label="OTP digit 5"
@@ -495,7 +495,7 @@
 
                     <input
                         type="text"
-                        maxlength="1"
+                        maxlength="6"
                         inputmode="numeric"
                         pattern="[0-9]"
                         aria-label="OTP digit 6"
@@ -748,19 +748,36 @@ startResendCountdown(serverResendSeconds);
         form.requestSubmit();
     }
 
+    function fillOtpFromText(text) {
+        const digits = String(text || "").replace(/\D/g, "").slice(0, inputs.length);
+        if (!digits) return false;
+
+        inputs.forEach((field, fieldIndex) => {
+            field.value = digits[fieldIndex] || "";
+        });
+        hiddenInput.value = Array.from(inputs).map(field => field.value).join("");
+        inputs[Math.min(digits.length, inputs.length - 1)]?.focus();
+        submitCompleteOtp();
+        return true;
+    }
+
     inputs.forEach(function (input, index) {
 
+        // Mobile keyboards often deliver clipboard suggestions as input events,
+        // rather than dispatching the regular paste event.
+        input.addEventListener("beforeinput", function (event) {
+            const incoming = event.data || "";
+            if (incoming.replace(/\D/g, "").length > 1) {
+                event.preventDefault();
+                fillOtpFromText(incoming);
+            }
+        });
+
         input.addEventListener("paste", function (event) {
-            const pasted = (event.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 6);
-            if (!pasted) return;
+            const pasted = event.clipboardData?.getData("text") || "";
+            if (!pasted.replace(/\D/g, "")) return;
             event.preventDefault();
-            inputs.forEach((field, fieldIndex) => {
-                field.value = pasted[fieldIndex] || "";
-            });
-            const focusIndex = Math.min(pasted.length, inputs.length - 1);
-            inputs[focusIndex]?.focus();
-            hiddenInput.value = Array.from(inputs).map(field => field.value).join("");
-            submitCompleteOtp();
+            fillOtpFromText(pasted);
         });
 
         /*
@@ -778,10 +795,12 @@ startResendCountdown(serverResendSeconds);
          * prevents non-numeric characters from entering
          * the verification value.
          */
-        input.value =
-            input.value
-                .replace(/\D/g, "")
-                .slice(0, 1);
+        const digits = input.value.replace(/\D/g, "");
+        if (digits.length > 1) {
+            fillOtpFromText(digits);
+            return;
+        }
+        input.value = digits.slice(-1);
 
 
         /*
