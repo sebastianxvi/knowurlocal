@@ -859,28 +859,42 @@ function initializeMessengerInbox() {
 
     window.addEventListener('inquiry:notification-changed', syncAgencyUnreadCounts);
 
-    // Reconcile the red dot in the visible conversation whenever authoritative
-    // Reverb data updates the canonical ticket record.
+    // The cards kept in the sidebar are the canonical server-rendered records;
+    // the conversation pane is built from clones of those cards. Rebuild the
+    // visible inbox after a realtime update so new response content and status
+    // are reflected in the open conversation as well as in the sidebar.
     window.addEventListener('inquiry:updated', event => {
         const card = event.detail?.card;
         const id = String(card?.dataset?.id || event.detail?.id || '');
         if (!id) return;
-        const thread = pane.querySelector(`.messenger-ticket-thread[data-ticket-id="${CSS.escape(id)}"]`);
-        const ticketButton = thread?.querySelector('.messenger-ticket-bubble');
-        if (!thread || !ticketButton || !card) return;
-        const shouldShow = Boolean(card.querySelector('[data-unread-response], .inquiry-unread-badge'));
-        const current = ticketButton.querySelector('.messenger-unread-dot');
-        if (shouldShow && !current) {
-            const dot = document.createElement('span');
-            dot.className = 'messenger-unread-dot';
-            dot.setAttribute('role', 'img');
-            dot.setAttribute('aria-label', 'New admin response');
-            dot.title = 'New admin response';
-            ticketButton.appendChild(dot);
-        } else if (!shouldShow) {
-            current?.remove();
+
+        if (event.detail?.status === 'deleted') {
+            cards = cards.filter(sourceCard => String(sourceCard.dataset.id) !== id);
         }
-        syncAgencyUnreadCounts();
+
+        // Rebuilding the current agency pane also preserves which ticket was
+        // expanded through the existing session state. Keep an unsent new
+        // ticket draft and its cursor position across that rebuild.
+        const currentTextarea = pane.querySelector('.messenger-ticket-composer textarea');
+        const draft = currentTextarea?.value ?? null;
+        const hadComposerFocus = currentTextarea === document.activeElement;
+        const selectionStart = currentTextarea?.selectionStart ?? null;
+        const selectionEnd = currentTextarea?.selectionEnd ?? null;
+
+        renderAgencyRows();
+
+        const refreshedTextarea = pane.querySelector('.messenger-ticket-composer textarea');
+        if (refreshedTextarea && draft !== null) {
+            refreshedTextarea.value = draft;
+            refreshedTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+
+            if (hadComposerFocus) {
+                refreshedTextarea.focus({ preventScroll: true });
+                if (selectionStart !== null && selectionEnd !== null) {
+                    refreshedTextarea.setSelectionRange(selectionStart, selectionEnd);
+                }
+            }
+        }
     });
 
     document.addEventListener('click', async event => {
