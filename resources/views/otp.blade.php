@@ -16,6 +16,7 @@
     rel="stylesheet"
     href="{{ asset('cssfiles/components/modal.css') }}?v={{ filemtime(public_path('cssfiles/components/modal.css')) }}"
 >
+    <link rel="stylesheet" href="{{ asset('cssfiles/public_user/ambient-effects.css') }}?v={{ filemtime(public_path('cssfiles/public_user/ambient-effects.css')) }}">
 
     <title>KNOWURLOCAL | OTP Verification</title>
 
@@ -398,7 +399,7 @@
 </head>
 
 
-<body>
+<body class="auth-ambient-page">
 
 
     <!-- =====================================================
@@ -1255,6 +1256,7 @@ document.addEventListener(
 @endif
 
 </script>
+<script src="{{ asset('jsfiles/public_user/ambient-effects.js') }}?v={{ filemtime(public_path('jsfiles/public_user/ambient-effects.js')) }}"></script>
 
 </body>
 

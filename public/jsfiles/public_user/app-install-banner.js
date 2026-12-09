@@ -63,6 +63,14 @@
         window.matchMedia('(display-mode: fullscreen)').matches ||
         window.navigator.standalone === true;
 
+    const syncInstalledPresentation = () => {
+        const installed = isInstalled();
+        document.documentElement.classList.toggle('kyl-pwa-installed', installed);
+        return installed;
+    };
+
+    syncInstalledPresentation();
+
     const wasDismissed = () => {
         try { return window.sessionStorage.getItem(dismissedKey) === '1'; }
         catch (_) { return false; }
@@ -271,12 +279,17 @@
     });
 
     window.addEventListener('kyl:pwa-installed', () => {
+        syncInstalledPresentation();
         hideBanner();
         installState.deferredPrompt = null;
         try { localStorage.removeItem(dismissedKey); } catch (_) {}
     });
 
-    window.matchMedia('(display-mode: standalone)').addEventListener?.('change', event => {
-        if (event.matches) hideBanner();
+    ['(display-mode: standalone)', '(display-mode: fullscreen)'].forEach(query => {
+        const displayMode = window.matchMedia(query);
+        displayMode.addEventListener?.('change', () => {
+            if (syncInstalledPresentation()) hideBanner();
+            else showBanner();
+        });
     });
 })();

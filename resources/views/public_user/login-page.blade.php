@@ -55,6 +55,7 @@
         rel="stylesheet"
         href="{{ asset('cssfiles/public_user/login.css') }}?v={{ file_exists(public_path('cssfiles/public_user/login.css')) ? filemtime(public_path('cssfiles/public_user/login.css')) : time() }}"
     >
+    <link rel="stylesheet" href="{{ asset('cssfiles/public_user/ambient-effects.css') }}?v={{ filemtime(public_path('cssfiles/public_user/ambient-effects.css')) }}">
 
     <link
     rel="stylesheet"
@@ -68,7 +69,7 @@
 </head>
 
 
-<body>
+<body class="auth-ambient-page">
 
 <x-public.app-install-banner />
 
@@ -533,12 +534,6 @@
     <aside class="overlay-panel">
 
         {{-- Lightweight CSS-only brand atmosphere; no legacy image assets. --}}
-
-        <span
-            class="panel-route-art"
-            aria-hidden="true"
-        ></span>
-
 
         {{-- =================================================
              LOGIN PANEL
@@ -1198,6 +1193,7 @@ if (registerForm) {
 
 @include('components.registration-legal-modal')
 <script src="{{ asset('jsfiles/components/registration-legal-modal.js') }}?v={{ file_exists(public_path('jsfiles/components/registration-legal-modal.js')) ? filemtime(public_path('jsfiles/components/registration-legal-modal.js')) : time() }}"></script>
+<script src="{{ asset('jsfiles/public_user/ambient-effects.js') }}?v={{ filemtime(public_path('jsfiles/public_user/ambient-effects.js')) }}"></script>
 
 </body>
 

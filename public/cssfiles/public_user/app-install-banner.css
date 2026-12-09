@@ -94,6 +94,9 @@
 /* Shared measured height consumed by fixed public navigation and full-screen map. */
 :root { --kyl-install-banner-height: 0px; }
 
+/* Install entry points are redundant once the site is already an app. */
+html.kyl-pwa-installed [data-app-install-trigger] { display: none !important; }
+
 
 /* Platform-specific installation guidance dialog. */
 .kyl-install-dialog {

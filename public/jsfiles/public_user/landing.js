@@ -125,6 +125,11 @@
             "(prefers-reduced-motion: reduce)"
         );
 
+    const compactViewportQuery =
+        window.matchMedia(
+            "(max-width: 760px), (pointer: coarse)"
+        );
+
 
     /*
      * Keeps a number inside a specified range.
@@ -1060,11 +1065,14 @@ const journeyMetrics = {
     routeRect: null,
     journeyRect: null,
     routeSamples: [],
+    heroDocumentTop: 0,
+    arriveDocumentTop: 0,
     scrollXAtMeasurement: 0,
     scrollYAtMeasurement: 0,
 };
 
 let routeUnderlayTargets = new Set();
+let lastRouteUnderlayUpdate = 0;
 
 
 /*
@@ -1115,6 +1123,12 @@ const refreshJourneyMetrics = () => {
     journeyMetrics.journeyRect =
         journey.getBoundingClientRect();
 
+    journeyMetrics.heroDocumentTop =
+        hero?.offsetTop || 0;
+
+    journeyMetrics.arriveDocumentTop =
+        arriveSection?.offsetTop || 0;
+
 
     journeyMetrics.scrollXAtMeasurement =
         window.scrollX;
@@ -1124,12 +1138,13 @@ const refreshJourneyMetrics = () => {
         window.scrollY;
 
 
-    const sampleCount =
-        Math.min(
-            260,
+    const sampleCount = compactViewportQuery.matches
+        ? 0
+        : Math.min(
+            120,
             Math.max(
-                48,
-                Math.ceil(journeyMetrics.routeRect.height / 28)
+                24,
+                Math.ceil(journeyMetrics.routeRect.height / 40)
             )
         );
 
@@ -1167,7 +1182,7 @@ const getJourneyProgress = () => {
      * does not start underneath the fixed navigation bar.
      */
     const start =
-        hero.offsetTop +
+        journeyMetrics.heroDocumentTop +
         (
             window.innerHeight *
             0.20
@@ -1178,7 +1193,7 @@ const getJourneyProgress = () => {
      * ARRIVE represents the destination.
      */
     const end =
-        arriveSection.offsetTop;
+        journeyMetrics.arriveDocumentTop;
 
 
     /*
@@ -1224,7 +1239,7 @@ const updateArriveMarkerState = () => {
      * completely occupies the viewport.
      */
     const arriveThreshold =
-        arriveSection.offsetTop -
+        journeyMetrics.arriveDocumentTop -
         (
             window.innerHeight *
             0.08
@@ -1325,9 +1340,34 @@ const svgPointToJourneyPosition = (
  * When the route passes behind visible copy or a card, soften
  * only those intersected elements so the route remains visible.
  */
+const clearRouteUnderlay = () => {
+    routeUnderlayTargets.forEach((target) => {
+        target.classList.remove('landing-route-underlay');
+    });
+    routeUnderlayTargets.clear();
+};
+
+
 const updateRouteUnderlay = () => {
 
     if (!routeMarker) {
+        return;
+    }
+
+    // Hit-testing the decorative route is unnecessary on small/touch screens
+    // and can compete with the browser while it is scrolling the page.
+    if (compactViewportQuery.matches) {
+        clearRouteUnderlay();
+        return;
+    }
+
+    const now = performance.now();
+    if (now - lastRouteUnderlayUpdate < 110) return;
+    lastRouteUnderlayUpdate = now;
+
+    const routeRect = journeyMetrics.routeRect;
+    if (!routeRect || journeyMetrics.routeSamples.length === 0) {
+        clearRouteUnderlay();
         return;
     }
 
@@ -1354,7 +1394,6 @@ const updateRouteUnderlay = () => {
         nextTargets.add(candidate);
     };
 
-    const routeRect = journeyMetrics.routeRect;
     const scrollDeltaX = window.scrollX - journeyMetrics.scrollXAtMeasurement;
     const scrollDeltaY = window.scrollY - journeyMetrics.scrollYAtMeasurement;
 
@@ -1363,12 +1402,6 @@ const updateRouteUnderlay = () => {
         const y = routeRect.top + (point.y / 1000) * routeRect.height - scrollDeltaY;
         registerTargetAt(x, y);
     });
-
-    const markerRect = routeMarker.getBoundingClientRect();
-    registerTargetAt(
-        markerRect.left + markerRect.width / 2,
-        markerRect.top + markerRect.height / 2
-    );
 
     routeUnderlayTargets.forEach((target) => {
         if (!nextTargets.has(target)) target.classList.remove('landing-route-underlay');
@@ -1407,28 +1440,6 @@ const updateJourneyProgress = () => {
 
     /*
      * -----------------------------------------------------
-     * Update progress stroke
-     * -----------------------------------------------------
-     */
-
-    if (
-        journeyMetrics.routeLength > 0
-    ) {
-
-        routeProgress.style.strokeDashoffset =
-            String(
-                journeyMetrics.routeLength *
-                (
-                    1 -
-                    progress
-                )
-            );
-
-    }
-
-
-    /*
-     * -----------------------------------------------------
      * Find marker position on the route
      * -----------------------------------------------------
      */
@@ -1460,19 +1471,28 @@ const updateJourneyProgress = () => {
         );
 
 
-    /*
-     * Update only the two visual properties required for
-     * marker positioning.
-     */
-    routeMarker.style.left =
-        `${position.left}px`;
-
-
-    routeMarker.style.top =
-        `${position.top}px`;
-
-
+    // Keep the occasional desktop hit-test before this frame's visual writes.
     updateRouteUnderlay();
+
+
+    /*
+     * -----------------------------------------------------
+     * Update progress stroke and marker position
+     * -----------------------------------------------------
+     */
+
+    routeProgress.style.strokeDashoffset =
+        String(
+            journeyMetrics.routeLength *
+            (
+                1 -
+                progress
+            )
+        );
+
+
+    routeMarker.style.transform =
+        `translate3d(${position.left}px, ${position.top}px, 0) translate(-50%, -50%)`;
 
 
     /*

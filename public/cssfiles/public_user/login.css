@@ -934,7 +934,7 @@ body {
 
     color: #ffffff;
 
-    background: #1769E0;
+    background: var(--auth-brand-panel-background);
 
     clip-path:
         ellipse(
@@ -978,104 +978,6 @@ body {
 
 }
 
-
-/* =========================================================
-   14. PANEL ATMOSPHERE
-   ========================================================= */
-
-.overlay-panel::before {
-
-    content: "";
-
-    position: absolute;
-
-    width: 430px;
-    height: 430px;
-
-    left: -170px;
-    top: -120px;
-
-    border: 1px solid rgba(255,255,255,0.13);
-    border-radius: 50%;
-
-    box-shadow:
-        0 0 0 34px rgba(255,255,255,0.025),
-        0 0 0 68px rgba(255,255,255,0.018);
-
-    pointer-events: none;
-}
-
-.overlay-panel::after {
-
-    content: "";
-
-    position: absolute;
-
-    right: -90px;
-    bottom: -150px;
-
-    width: 320px;
-    height: 320px;
-
-    border: 1px solid rgba(255,255,255,0.10);
-    border-radius: 50%;
-
-    background: rgba(255,255,255,0.025);
-
-    pointer-events: none;
-}
-
-/* The old raster-logo accessory was removed. The panel now uses
-   restrained CSS-only geometry so it remains independent of image files. */
-
-.panel-route-art {
-
-    position: absolute;
-
-    right: 48px;
-    bottom: 58px;
-
-    width: 150px;
-    height: 84px;
-
-    opacity: 0.22;
-
-    pointer-events: none;
-}
-
-.panel-route-art::before {
-
-    content: "";
-
-    position: absolute;
-    inset: 18px 4px 12px 8px;
-
-    border: 1px solid rgba(255,255,255,0.55);
-    border-left-color: transparent;
-    border-bottom-color: transparent;
-    border-radius: 46% 54% 42% 58%;
-
-    transform: rotate(-15deg);
-}
-
-.panel-route-art::after {
-
-    content: "";
-
-    position: absolute;
-    right: 4px;
-    top: 10px;
-
-    width: 8px;
-    height: 8px;
-
-    border: 2px solid rgba(255,255,255,0.9);
-    border-radius: 50%;
-    background: rgba(255,255,255,0.15);
-    box-shadow:
-        -78px 44px 0 -1px rgba(255,255,255,0.75),
-        -120px 15px 0 -2px rgba(255,255,255,0.55);
-}
 
 /* =========================================================
    14. PANEL CONTENT

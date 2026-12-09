@@ -1209,7 +1209,9 @@ svg {
     width: 48px;
     height: 48px;
 
-    margin: -24px 0 0 -24px;
+    top: 0;
+    left: 0;
+    margin: 0;
 
     display: flex;
 
@@ -1218,7 +1220,8 @@ svg {
 
     z-index: 3;
 
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) translate(-50%, -50%);
+    will-change: transform;
 }
 
 
@@ -3649,8 +3652,7 @@ body {
 
         height: 32px;
 
-        margin:
-            -16px 0 0 -16px;
+        margin: 0;
     }
 
 

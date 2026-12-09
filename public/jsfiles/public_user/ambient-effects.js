@@ -7,6 +7,13 @@
         '.landing-page .landing-arrive',
         '.about-page .about-hero',
         '.about-page .about-section',
+        'body.auth-ambient-page',
+    ];
+
+    const panelSelectors = [
+        'body.auth-ambient-page .overlay-panel',
+        'body.auth-ambient-page .recovery-panel',
+        'body.auth-ambient-page .auth-brand-panel',
     ];
 
     const glyphPool = [
@@ -40,6 +47,13 @@
     ];
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const compactViewport = window.matchMedia('(max-width: 760px), (pointer: coarse)');
+    const deviceMemory = Number(navigator.deviceMemory) || 0;
+    const hardwareConcurrency = Number(navigator.hardwareConcurrency) || 0;
+    const lowPowerDevice = (deviceMemory > 0 && deviceMemory <= 4) ||
+        (hardwareConcurrency > 0 && hardwareConcurrency <= 4);
+    const mobilePlacementIndexes = [0, 3, 7, 9, 12, 14];
+    const lowPowerPlacementIndexes = [0, 2, 4, 6, 8, 10, 12, 14];
     const glyphs = [];
     const visibleGlyphs = new Set();
     const visibilityObserver = 'IntersectionObserver' in window
@@ -54,22 +68,32 @@
     let pointer = null;
     let touchResetTimer = 0;
 
-    function addLayer(section, sectionIndex) {
+    function addLayer(section, sectionIndex, layerOwnerClass = 'ambient-effects-section') {
         if (section.querySelector(':scope > .ambient-effects-layer')) return;
 
         const layer = document.createElement('div');
         layer.className = 'ambient-effects-layer';
         layer.setAttribute('aria-hidden', 'true');
 
-        if (section.classList.contains('landing-arrive') || section.classList.contains('about-cta')) {
+        if (
+            layerOwnerClass === 'ambient-effects-panel'
+            || section.classList.contains('landing-arrive')
+            || section.classList.contains('about-cta')
+        ) {
             section.dataset.ambientTone = 'dark';
         }
 
-        placements.forEach((_, glyphIndex) => {
+        const placementIndexes = compactViewport.matches
+            ? mobilePlacementIndexes
+            : lowPowerDevice
+                ? lowPowerPlacementIndexes
+                : placements.map((_, index) => index);
+
+        placementIndexes.forEach((placementIndex, glyphIndex) => {
             const iconCycle = Math.floor(glyphIndex / glyphPool.length);
             const iconName = glyphPool[(glyphIndex * 3 + sectionIndex + iconCycle * 2) % glyphPool.length];
             const glyph = document.createElement('span');
-            const placement = placements[(glyphIndex + sectionIndex) % placements.length];
+            const placement = placements[(placementIndex + sectionIndex) % placements.length];
             glyph.className = `ambient-effects-glyph${iconName === 'ph-path' ? ' ambient-effects-glyph--route' : ''}`;
             const { size, ...position } = placement;
             Object.assign(glyph.style, position);
@@ -86,7 +110,7 @@
             visibilityObserver?.observe(glyph);
         });
 
-        section.classList.add('ambient-effects-section');
+        section.classList.add(layerOwnerClass);
         section.append(layer);
     }
 
@@ -139,8 +163,19 @@
 
     function initialize() {
         const sections = document.querySelectorAll(sectionSelectors.join(','));
-        sections.forEach(addLayer);
-        if (!glyphs.length || reducedMotion.matches) return;
+        // Do not pass addLayer directly: forEach supplies the NodeList as its
+        // third callback argument, which is reserved for the owner class.
+        sections.forEach((section, index) => addLayer(section, index));
+        const panels = document.querySelectorAll(panelSelectors.join(','));
+        panels.forEach((panel, index) => {
+            addLayer(panel, sections.length + index, 'ambient-effects-panel');
+        });
+        if (
+            !glyphs.length ||
+            reducedMotion.matches ||
+            compactViewport.matches ||
+            lowPowerDevice
+        ) return;
 
         document.addEventListener('pointermove', queuePointerUpdate, { passive: true });
         document.addEventListener('pointerdown', (event) => {

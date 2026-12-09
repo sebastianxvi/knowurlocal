@@ -56,6 +56,7 @@
         rel="stylesheet"
         href="{{ asset('cssfiles/admin/admin-registration.css') }}"
     >
+    <link rel="stylesheet" href="{{ asset('cssfiles/public_user/ambient-effects.css') }}?v={{ filemtime(public_path('cssfiles/public_user/ambient-effects.css')) }}">
 
 
     <!-- =====================================================
@@ -72,7 +73,7 @@
 </head>
 
 
-<body>
+<body class="auth-ambient-page">
 
 
 <!-- =========================================================
@@ -790,6 +791,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 </script>
+<script src="{{ asset('jsfiles/public_user/ambient-effects.js') }}?v={{ filemtime(public_path('jsfiles/public_user/ambient-effects.js')) }}"></script>
 
 
 </body>

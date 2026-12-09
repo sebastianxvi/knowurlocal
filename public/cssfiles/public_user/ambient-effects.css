@@ -1,7 +1,70 @@
-/* Quiet, map-inspired motion shared by the public landing and About pages. */
+/* Quiet, map-inspired motion shared by landing, About, and auth pages. */
 .ambient-effects-section {
     position: relative;
     isolation: isolate;
+}
+
+/* Authentication and standalone OTP pages use one viewport-sized ambient
+   layer so the decorations stay behind the form while the page scrolls. */
+body.auth-ambient-page {
+    --auth-brand-panel-background:
+        radial-gradient(circle at 15% 20%, rgba(255, 255, 255, .10), transparent 30%),
+        linear-gradient(145deg, #274f9f, #315fbd 58%, #426fc8);
+    position: relative;
+    isolation: isolate;
+}
+
+body.auth-ambient-page > .ambient-effects-layer {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+}
+
+.ambient-effects-panel {
+    isolation: isolate;
+}
+
+.ambient-effects-panel > .ambient-effects-layer {
+    z-index: 1;
+}
+
+.ambient-effects-panel > .panel-content,
+.ambient-effects-panel > .brand-content {
+    z-index: 2;
+}
+
+body.auth-ambient-page :is(.overlay-panel, .recovery-panel, .auth-brand-panel) {
+    background: var(--auth-brand-panel-background);
+}
+
+body.auth-ambient-page :is(.overlay-panel, .recovery-panel, .auth-brand-panel)::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: -120px;
+    left: -170px;
+    width: 430px;
+    height: 430px;
+    border: 1px solid rgba(255, 255, 255, .13);
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 34px rgba(255, 255, 255, .025),
+        0 0 0 68px rgba(255, 255, 255, .018);
+    pointer-events: none;
+}
+
+body.auth-ambient-page :is(.overlay-panel, .recovery-panel, .auth-brand-panel)::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    right: -90px;
+    bottom: -150px;
+    width: 320px;
+    height: 320px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .025);
+    pointer-events: none;
 }
 
 .ambient-effects-layer {
@@ -55,7 +118,8 @@
     --ambient-opacity: .25;
 }
 
-.ambient-effects-section[data-ambient-tone="dark"] .ambient-effects-glyph {
+.ambient-effects-section[data-ambient-tone="dark"] .ambient-effects-glyph,
+.ambient-effects-panel[data-ambient-tone="dark"] .ambient-effects-glyph {
     --ambient-color: #dbe7ff;
     --ambient-opacity: .24;
 }
@@ -120,6 +184,10 @@
 }
 
 @media (max-width: 760px) {
+    .ambient-effects-layer > .ambient-effects-glyph:nth-child(n + 7) {
+        display: none !important;
+    }
+
     .ambient-effects-glyph {
         opacity: calc(var(--ambient-opacity, .36) * .82);
     }

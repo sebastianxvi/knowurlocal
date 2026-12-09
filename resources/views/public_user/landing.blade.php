@@ -1452,7 +1452,7 @@
          ========================================================= --}}
 
     <script
-        src="{{ asset('jsfiles/public_user/landing.js') }}"
+        src="{{ asset('jsfiles/public_user/landing.js') }}?v={{ filemtime(public_path('jsfiles/public_user/landing.js')) }}"
         defer
     ></script>
 
