@@ -405,10 +405,9 @@ public function approve(Request $request, $id)
     try {
 
         Mail::send(
-            'emails.admin-approved',
+            ['html' => 'emails.admin-approved', 'text' => 'emails.admin-approved-text'],
             [
                 'firstName' => $user->first_name,
-                'email' => $user->email,
                 'loginLink' => $loginLink,
             ],
             function ($message) use ($user) {
@@ -416,7 +415,7 @@ public function approve(Request $request, $id)
                 $message
                     ->to($user->email)
                     ->subject(
-                        'Your KNOWURLOCAL Admin Account Has Been Approved'
+                        'KNOWURLOCAL admin account approved'
                     );
             }
         );

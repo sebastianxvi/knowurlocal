@@ -65,16 +65,15 @@ class AdminInviteController extends Controller
 
     // Send the invitation email.
     Mail::send(
-    'emails.admin-invitation',
+    ['html' => 'emails.admin-invitation', 'text' => 'emails.admin-invitation-text'],
     [
         'link' => $link,
-        'expiresAt' => $invite->expires_at,
     ],
     function ($message) use ($request) {
 
         $message
             ->to($request->email)
-            ->subject('You’re invited to KNOWURLOCAL Admin');
+        ->subject('KNOWURLOCAL admin invitation');
     }
 );
 
@@ -374,14 +373,13 @@ class AdminInviteController extends Controller
         $link = route('admin.register.page', ['token' => $invite->token]);
 
         try {
-            Mail::send('emails.admin-invitation', [
+            Mail::send(['html' => 'emails.admin-invitation', 'text' => 'emails.admin-invitation-text'], [
                 'link' => $link,
-                'expiresAt' => $invite->expires_at,
                 'roleLabel' => 'Agency Administrator',
                 'agencyName' => $agency->agency_name,
             ], function ($message) use ($invite, $agency) {
                 $message->to($invite->email)
-                    ->subject('KNOWURLOCAL | Agency Admin invitation — ' . $agency->agency_name);
+                    ->subject('KNOWURLOCAL agency admin invitation');
             });
         } catch (\Throwable $exception) {
             // Never leave an invitation usable if its delivery failed.

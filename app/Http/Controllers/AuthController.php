@@ -107,7 +107,7 @@ class AuthController extends Controller
 
             // 📧 Send OTP
             Mail::send(
-    'emails.otp-verification',
+    ['html' => 'emails.otp-verification', 'text' => 'emails.otp-verification-text'],
     [
         'otp' => $otp,
         'isAdmin' => true,
@@ -116,7 +116,7 @@ class AuthController extends Controller
 
         $message
             ->to($request->email)
-            ->subject('KNOWURLOCAL | Email Verification');
+            ->subject('KNOWURLOCAL verification code');
     }
 );
 
@@ -146,7 +146,7 @@ class AuthController extends Controller
         ]);
 
         Mail::send(
-    'emails.otp-verification',
+    ['html' => 'emails.otp-verification', 'text' => 'emails.otp-verification-text'],
     [
         'otp' => $otp,
         'isAdmin' => false,
@@ -155,7 +155,7 @@ class AuthController extends Controller
 
         $message
             ->to($request->email)
-            ->subject('KNOWURLOCAL | Email Verification');
+            ->subject('KNOWURLOCAL verification code');
     }
 );
 
@@ -436,7 +436,7 @@ public function resendOtp(Request $request)
     if ($isAdmin) {
 
     Mail::send(
-        'emails.otp-verification',
+        ['html' => 'emails.otp-verification', 'text' => 'emails.otp-verification-text'],
         [
             'otp' => $otp,
             'isAdmin' => true,
@@ -445,7 +445,7 @@ public function resendOtp(Request $request)
 
             $message
                 ->to($request->email)
-                ->subject('KNOWURLOCAL | Email Verification');
+                ->subject('KNOWURLOCAL verification code');
 
         }
     );
@@ -453,7 +453,7 @@ public function resendOtp(Request $request)
 } else {
 
     Mail::send(
-        'emails.otp-verification',
+        ['html' => 'emails.otp-verification', 'text' => 'emails.otp-verification-text'],
         [
             'otp' => $otp,
             'isAdmin' => false,
@@ -462,7 +462,7 @@ public function resendOtp(Request $request)
 
             $message
                 ->to($request->email)
-                ->subject('KNOWURLOCAL | Email Verification');
+                ->subject('KNOWURLOCAL verification code');
 
         }
     );
@@ -603,7 +603,7 @@ public function sendPasswordResetOtp(Request $request)
      * the same delivery infrastructure as registration.
      */
     Mail::send(
-        'emails.password-reset-otp',
+        ['html' => 'emails.password-reset-otp', 'text' => 'emails.password-reset-otp-text'],
         [
             'otp' => $otp,
         ],
@@ -611,7 +611,7 @@ public function sendPasswordResetOtp(Request $request)
 
             $message
                 ->to($email)
-                ->subject('KNOWURLOCAL | Password Reset Code');
+                ->subject('KNOWURLOCAL password reset code');
 
         }
     );
@@ -1061,7 +1061,7 @@ public function resendPasswordResetOtp(Request $request)
      * Send the replacement verification code.
      */
     Mail::send(
-        'emails.password-reset-otp',
+        ['html' => 'emails.password-reset-otp', 'text' => 'emails.password-reset-otp-text'],
         [
             'otp' => $otp,
         ],
@@ -1070,7 +1070,7 @@ public function resendPasswordResetOtp(Request $request)
             $message
                 ->to($email)
                 ->subject(
-                    'KNOWURLOCAL | Password Reset Code'
+                    'KNOWURLOCAL password reset code'
                 );
 
         }

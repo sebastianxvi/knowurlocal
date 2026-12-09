@@ -170,8 +170,8 @@ class PublicUserProfileController extends Controller
         ]);
 
         try {
-            Mail::send('emails.password-reset-otp', ['otp' => $otp], function ($message) use ($user) {
-                $message->to($user->email)->subject('KNOWURLOCAL | Password Reset Code');
+            Mail::send(['html' => 'emails.password-reset-otp', 'text' => 'emails.password-reset-otp-text'], ['otp' => $otp], function ($message) use ($user) {
+                $message->to($user->email)->subject('KNOWURLOCAL password reset code');
             });
         } catch (\Throwable $exception) {
             $record->delete();
