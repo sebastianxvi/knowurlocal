@@ -452,7 +452,7 @@
                         <x-image-placeholder type="user" />
                 @endif
             </span>
-            <div class="ai-chat-head-copy"><h2>{{ $selectedUserName }}</h2><p>Ticket #{{ $selectedTicket->id }} · {{ $selectedTicket->trashed() ? ($selectedTicket->user_deleted_at ? 'Trashed by citizen' : 'Trashed by administration') : str_replace('_',' ',ucfirst($selectedTicket->status)) }}</p></div>
+            <div class="ai-chat-head-copy"><h2>{{ $selectedUserName }}</h2><p data-active-ticket-status>Ticket #{{ $selectedTicket->id }} · {{ $selectedTicket->trashed() ? ($selectedTicket->user_deleted_at ? 'Trashed by citizen' : 'Trashed by administration') : str_replace('_',' ',ucfirst($selectedTicket->status)) }}</p></div>
             <div class="ai-chat-head-actions">
                 @php($faqEligibleResponses = $selectedTicket->responses->where('status', 'accepted')->sortBy('responded_at')->values())
                 @php($canAddToFaq = !$selectedTicket->trashed() && $selectedTicket->status === 'answered' && ($faqEligibleResponses->isNotEmpty() || ($selectedTicket->responses->isEmpty() && (filled($selectedTicket->answer) || filled($selectedTicket->answer_image)))))
@@ -589,7 +589,7 @@
                     </div>
                 </article>
             @endif
-            @if($selectedTicket->status === 'awaiting_confirmation')<div class="ai-ticket-intro"><strong>Awaiting citizen confirmation</strong><p>The citizen is being asked whether this response resolved their concern or whether follow-up is needed.</p></div>@elseif($selectedTicket->status === 'answered')<div class="ai-ticket-intro"><strong>Ticket resolved</strong><p>The citizen confirmed that the response resolved their concern.</p></div>@endif
+            @if($selectedTicket->status === 'awaiting_confirmation')<div class="ai-ticket-intro" data-ticket-status-notice><strong>Awaiting citizen confirmation</strong><p>The citizen is being asked whether this response resolved their concern or whether follow-up is needed.</p></div>@elseif($selectedTicket->status === 'answered')<div class="ai-ticket-intro" data-ticket-status-notice><strong>Ticket resolved</strong><p>The citizen confirmed that the response resolved their concern.</p></div>@endif
         </div>
         @if(!$selectedTicket->trashed() && !in_array($selectedTicket->status,['awaiting_confirmation','answered'],true))
         <form class="ai-compose ai-compose-modern" data-response-form action="{{ route('agency-admin.tickets.respond') }}" enctype="multipart/form-data">
@@ -657,7 +657,7 @@
  const syncUrl=inbox.dataset.conversationSyncUrl;
  const ticketId=Number(inbox.dataset.selectedTicketId||0);
  if(!syncUrl||!ticketId)return;
- let pending=null,lastSnapshot=null;
+ let pending=null,lastSnapshot=null,syncQueued=false;
  const messages=document.querySelector('.ai-messages');
  const form=document.querySelector('[data-response-form]');
  const setComposer=allowed=>{
@@ -666,7 +666,27 @@
      if(el.type==='hidden'||el.name==='_token'||el.name==='request_id')return;
      el.disabled=!allowed;
    });
+   form.hidden=!allowed;
+   form.style.display=allowed?'':'none';
    form.dataset.canRespond=allowed?'1':'0';
+ };
+ const statusLabels={pending:'Pending',awaiting_confirmation:'Awaiting confirmation',needs_follow_up:'Needs follow up',answered:'Answered',trashed:'Trashed'};
+ const updateStatusDisplay=data=>{
+   const status=String(data.status||'pending');
+   const label=inbox.querySelector('[data-active-ticket-status]');
+   if(label)label.textContent=`Ticket #${ticketId} · ${data.is_trashed?'Trashed':(statusLabels[status]||status.replaceAll('_',' ').replace(/^./,letter=>letter.toUpperCase()))}`;
+   let notice=messages?.querySelector('[data-ticket-status-notice]');
+   const noticeCopy=!data.is_trashed&&status==='awaiting_confirmation'
+     ? ['Awaiting citizen confirmation','The citizen is being asked whether this response resolved their concern or whether follow-up is needed.']
+     : !data.is_trashed&&status==='answered'
+       ? ['Ticket resolved','The citizen confirmed that the response resolved their concern.']
+       : null;
+   if(!noticeCopy){notice?.remove();return;}
+   if(!notice){notice=document.createElement('div');notice.className='ai-ticket-intro';notice.dataset.ticketStatusNotice='';messages?.append(notice);}
+   if(!notice)return;
+   const title=document.createElement('strong');title.textContent=noticeCopy[0];
+   const description=document.createElement('p');description.textContent=noticeCopy[1];
+   notice.replaceChildren(title,description);
  };
  const appendMessage=message=>{
    if(!messages||!message||!message.id||messages.querySelector(`[data-live-response-id="${Number(message.id)}"]`))return;
@@ -740,20 +760,21 @@
       : '';
     if(label)label.textContent='Citizen follow-up'+(formattedDate?' · '+formattedDate:'');
   };
-  const sync=()=>{
-   if(pending)return pending;
+ const sync=()=>{
+   if(pending){syncQueued=true;return pending;}
    pending=fetch(syncUrl,{headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'},credentials:'same-origin',cache:'no-store'})
     .then(async response=>{if(!response.ok)throw Error('Conversation sync failed');return response.json()})
     .then(data=>{
       if(!data.success||Number(data.ticket_id)!==ticketId)return;
       lastSnapshot=data;
       (data.messages||[]).forEach(message=>{appendMessage(message);appendFollowUp(message);});
+      updateStatusDisplay(data);
       setComposer(Boolean(data.can_respond));
       inbox.dataset.ticketStatus=data.status||'';
       inbox.dataset.ticketTrashed=data.is_trashed?'1':'0';
       messages?.scrollTo({top:messages.scrollHeight,behavior:'smooth'});
     }).catch(error=>{console.warn('Unable to synchronize support conversation.',error)})
-    .finally(()=>{pending=null});
+    .finally(()=>{pending=null;if(syncQueued){syncQueued=false;void sync();}});
    return pending;
  };
  window.addEventListener('knowurlocal:conversation-sync',sync);
@@ -909,6 +930,16 @@ const selectedTicketId=Number(inbox.dataset.selectedTicketId||0);
        const ticketId=Number(payload.id);
        const isUserActivity=['created','ticket_created','follow_up_requested','reopened','question_updated','confirmed'].includes(payload.action);
        if(ticketId===selectedTicketId){
+         if(payload.status){
+           const activeItem=inbox.querySelector('.ai-item.active');
+           const statusSummary=activeItem?.querySelector('.ai-status');
+           const ticketCount=Number(activeItem?.dataset.ticketCount||0);
+           if(statusSummary&&ticketCount>0){
+             const status=String(payload.status).replaceAll('_',' ').replace(/^./,letter=>letter.toUpperCase());
+             statusSummary.textContent=`${ticketCount} ticket${ticketCount===1?'':'s'} · ${status}`;
+             activeItem.parentElement?.prepend(activeItem);
+           }
+         }
          // Keep the active conversation authoritative and acknowledge the item
          // on its next render. User follow-ups must be visible immediately.
          if(['follow_up_requested','reopened','question_updated','response_created','updated','confirmed'].includes(payload.action))window.dispatchEvent(new CustomEvent('knowurlocal:conversation-sync'));
