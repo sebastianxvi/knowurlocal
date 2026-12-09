@@ -15,16 +15,12 @@
         <tr>
             <td style="padding:28px 24px 24px;">
                 <h1 style="margin:0 0 12px;color:#172033;font-size:22px;line-height:1.3;font-weight:700;">Reset your password</h1>
-                <p style="margin:0 0 16px;color:#4b5563;font-size:14px;line-height:1.55;">
-                    Your KNOWURLOCAL password reset code is:
+                <p style="margin:0 0 10px;color:#4b5563;font-size:14px;line-height:1.55;">
+                    Your KNOWURLOCAL one-time password reset code is:
                 </p>
-                <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 16px;background:#f4f7fc;border:1px solid #dce5f2;border-radius:10px;">
-                    <tr>
-                        <td style="padding:14px 20px;color:#244d91;font-family:Consolas,'Courier New',monospace;font-size:28px;line-height:1.2;font-weight:700;letter-spacing:7px;white-space:nowrap;">
-                            {{ $otp }}
-                        </td>
-                    </tr>
-                </table>
+                <p style="display:inline-block;margin:0 0 16px;padding:14px 20px;background:#f4f7fc;border:1px solid #dce5f2;border-radius:10px;color:#244d91;font-family:Consolas,'Courier New',monospace;font-size:28px;line-height:1.2;font-weight:700;white-space:nowrap;">
+                    {{ $otp }}
+                </p>
                 <p style="margin:0;color:#596579;font-size:13px;line-height:1.5;">
                     This code expires in 10 minutes. If you didn't request it, ignore this email.
                 </p>
