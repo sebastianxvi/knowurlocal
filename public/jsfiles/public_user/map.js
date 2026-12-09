@@ -1569,8 +1569,13 @@ function closeImagePreview() {
      */
     if (modalImage) {
 
-        modalImage.src =
-            '';
+        modalImage.hidden = true;
+        modalImage.removeAttribute('src');
+
+        const modalImageFallback = imageModal.querySelector(
+            '.map-image-preview-placeholder, .chatbot-image-preview-placeholder'
+        );
+        if (modalImageFallback) modalImageFallback.hidden = true;
 
     }
 

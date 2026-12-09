@@ -635,9 +635,8 @@
 
     <img
         id="modal-img"
-        src=""
         alt="FAQ image preview"
-        onerror="this.hidden=true; this.nextElementSibling.hidden=false;"
+        hidden
     >
     <x-image-placeholder type="image" class="map-image-preview-placeholder" :hidden="true" />
 

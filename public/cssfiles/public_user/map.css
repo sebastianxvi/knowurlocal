@@ -2113,6 +2113,10 @@ a.agency-contact-value:focus-visible {
         opacity 0.2s ease;
 }
 
+#modal-img[hidden] {
+    display: none !important;
+}
+
 
 /*
  * Animate the image into place after

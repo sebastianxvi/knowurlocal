@@ -1800,7 +1800,9 @@ const modalImg =
     );
 
 const modalImageFallback =
-    imageModal?.querySelector(".chatbot-image-preview-placeholder");
+    imageModal?.querySelector(
+        ".chatbot-image-preview-placeholder, .map-image-preview-placeholder"
+    );
 
 let modalImageRequestId = 0;
 
