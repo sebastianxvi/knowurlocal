@@ -42,7 +42,7 @@
                     'active' => $status === 'active',
                 ],
                 [
-                    'href' => route('faqs.index', array_merge(request()->except('page'), ['status' => 'trashed'])),
+                    'href' => route('faqs.index', array_merge(request()->except(['page', 'feedback']), ['status' => 'trashed'])),
                     'label' => 'Trashed',
                     'icon' => 'ph-trash',
                     'count' => $trashedCount,
@@ -99,14 +99,16 @@
                 </select>
             </div>
 
-            <div class="support-filter-field faq-feedback-filter-field">
-                <label for="faq-feedback-filter" class="sr-only">Filter FAQs by feedback</label>
-                <i class="ph-light ph-thumbs-down" aria-hidden="true"></i>
-                <select name="feedback" id="faq-feedback-filter">
-                    <option value="" {{ request('feedback') !== 'needs_review' ? 'selected' : '' }}>All feedback</option>
-                    <option value="needs_review" {{ request('feedback') === 'needs_review' ? 'selected' : '' }}>Needs review</option>
-                </select>
-            </div>
+            @if($status === 'active')
+                <div class="support-filter-field faq-feedback-filter-field">
+                    <label for="faq-feedback-filter" class="sr-only">Filter FAQs by feedback</label>
+                    <i class="ph-light ph-thumbs-down" aria-hidden="true"></i>
+                    <select name="feedback" id="faq-feedback-filter">
+                        <option value="" {{ request('feedback') !== 'needs_review' ? 'selected' : '' }}>All feedback</option>
+                        <option value="needs_review" {{ request('feedback') === 'needs_review' ? 'selected' : '' }}>Needs review</option>
+                    </select>
+                </div>
+            @endif
 
             <button type="submit" class="support-filter-submit admin-icon-button" aria-label="Apply filters" title="Apply filters">
                 <i class="ph-light ph-sliders-horizontal" aria-hidden="true"></i>
@@ -394,50 +396,7 @@
         </div>
 
         <!-- ================= FOOTER ================= -->
-        <div class="footer">
-
-            <!-- RESULTS -->
-            <span class="result-info">
-                Showing {{ $faqs->firstItem() ?? 0 }} 
-                to {{ $faqs->lastItem() ?? 0 }} 
-                of {{ $faqs->total() }} results
-            </span>
-
-            <!-- PAGINATION -->
-            <div class="pagination-modern">
-
-                {{-- PREVIOUS --}}
-                @if ($faqs->onFirstPage())
-                    <span class="arrow disabled">
-                        <i class="ph-light ph-caret-left"></i>
-                    </span>
-                @else
-                    <a href="{{ $faqs->previousPageUrl() }}" class="arrow">
-                        <i class="ph-light ph-caret-left"></i>
-                    </a>
-                @endif
-
-                {{-- PAGE NUMBER --}}
-                <span class="page-indicator">
-                    Page {{ $faqs->currentPage() }}
-                </span>
-
-                {{-- NEXT --}}
-                @if ($faqs->hasMorePages())
-                    <a href="{{ $faqs->nextPageUrl() }}" class="arrow">
-                        <i class="ph-light ph-caret-right"></i>
-                    </a>
-                @else
-                    <span class="arrow disabled">
-                        <i class="ph-light ph-caret-right"></i>
-                    </span>
-                @endif
-
-            </div>
-
-        
-
-    </div>
+        @include('admin.components.table-pagination', ['paginator' => $faqs, 'label' => 'FAQs'])
 
 </div>
 

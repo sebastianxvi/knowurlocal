@@ -393,13 +393,20 @@ class AgencyEvaluationManagementController extends Controller
             })
             ->when($search !== '', function ($query) use ($search) {
                 $term = '%' . mb_strtolower($search, 'UTF-8') . '%';
-                $query->where(function ($matches) use ($term) {
-                    $matches->whereHas('agency', fn ($agency) => $agency->whereRaw('LOWER(agency_name) LIKE ?', [$term]))
+                $query->where(function ($matches) use ($term, $search) {
+                    $matches->whereHas('agency', function ($agency) use ($term) {
+                        $agency->whereRaw('LOWER(COALESCE(agency_name, \'\')) LIKE ?', [$term])
+                            ->orWhereRaw('LOWER(COALESCE(agency_abbreviation, \'\')) LIKE ?', [$term]);
+                    })
                         ->orWhereRaw('LOWER(COALESCE(comment, \'\')) LIKE ?', [$term])
                         ->orWhereHas('reports', function ($reports) use ($term) {
-                            $reports->whereRaw('LOWER(reason) LIKE ?', [$term])
+                            $reports->whereRaw('LOWER(COALESCE(reason, \'\')) LIKE ?', [$term])
                                 ->orWhereRaw('LOWER(COALESCE(details, \'\')) LIKE ?', [$term]);
                         });
+
+                    if (ctype_digit($search)) {
+                        $matches->orWhereKey((int) $search);
+                    }
                 });
             })
             ->with(['agency:id,agency_name'])
@@ -416,12 +423,16 @@ class AgencyEvaluationManagementController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $pendingCount = AgencyEvaluationReport::where(function ($query) {
-            $query->where('status', 'pending')
-                ->orWhereHas('evaluation', fn ($evaluation) => $evaluation->withTrashed()->where('status', 'hidden'));
-        })->count();
-        $resolvedCount = AgencyEvaluationReport::whereIn('status', ['dismissed', 'actioned'])
-            ->whereHas('evaluation', fn ($query) => $query->withTrashed()->where('status', '!=', 'hidden'))
+        $reportedEvaluationsQuery = AgencyEvaluation::withTrashed()->whereHas('reports');
+        $pendingCount = (clone $reportedEvaluationsQuery)
+            ->where(function ($query) {
+                $query->whereHas('reports', fn ($reports) => $reports->where('status', 'pending'))
+                    ->orWhere('status', 'hidden');
+            })
+            ->count();
+        $resolvedCount = (clone $reportedEvaluationsQuery)
+            ->where('status', '!=', 'hidden')
+            ->whereDoesntHave('reports', fn ($reports) => $reports->where('status', 'pending'))
             ->count();
         return view('admin.evaluations.moderation', compact(
             'reportedEvaluations',

@@ -44,8 +44,8 @@
                     <div class="support-filter-field support-search-field">
                         <label for="moderation-search" class="sr-only">Search reported evaluations</label>
                         <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
-                        <input type="text" id="moderation-search" name="search" value="{{ $search }}"
-                               placeholder="Search agency, evaluation, or report reason..." autocomplete="off">
+                        <input type="search" id="moderation-search" name="search" value="{{ $search }}"
+                               placeholder="Search agency name or abbreviation, evaluation ID, comment, or report reason..." autocomplete="off">
                     </div>
                     <button type="submit" class="support-filter-submit admin-icon-button"
                             aria-label="Apply report search" title="Apply report search">
@@ -53,8 +53,10 @@
                         <span class="sr-only">Filter</span>
                     </button>
                     @if($search !== '')
-                        <a class="support-filter-clear" href="{{ route('admin.evaluations.moderation', ['status' => $statusFilter]) }}">
-                            <i class="ph-light ph-x" aria-hidden="true"></i><span>Clear</span>
+                        <a class="support-filter-clear admin-icon-button" href="{{ route('admin.evaluations.moderation', ['status' => $statusFilter]) }}"
+                           aria-label="Clear search" title="Clear search">
+                            <i class="ph-light ph-x" aria-hidden="true"></i>
+                            <span class="sr-only">Clear search</span>
                         </a>
                     @endif
                 </form>
@@ -231,7 +233,7 @@
             </table>
         </div>
 
-        <div class="admin-pagination">{{ $reportedEvaluations->links() }}</div>
+        @include('admin.components.table-pagination', ['paginator' => $reportedEvaluations, 'label' => 'reported evaluations'])
     </section>
 
 </div>

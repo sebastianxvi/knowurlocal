@@ -127,7 +127,7 @@
         @empty
             <p>No published evaluations for this agency yet.</p>
         @endforelse
-        <div class="admin-pagination">{{ $evaluations->links() }}</div>
+        @include('admin.components.table-pagination', ['paginator' => $evaluations, 'label' => 'evaluations'])
     </section>
 </div>
 @endsection

@@ -780,18 +780,55 @@ class DashboardController extends Controller
             }
 
             if ($hasMatchMethod && $hasFaqId) {
-                // Include current AI/cache/local fallback methods and preserve
-                // unknown future or legacy values instead of dropping them.
-                $chatbotMatchMethods = ChatbotLog::query()
+                // Keep the actual strategies distinct. Cache/mode variants
+                // and old aliases for the same strategy become one bar.
+                $storedMatchMethods = ChatbotLog::query()
                     ->where('outcome', 'answered')
                     ->whereNotNull('faq_id')
-                    ->selectRaw("COALESCE(NULLIF(match_method, ''), 'not_recorded') AS method_label")
+                    ->selectRaw("COALESCE(NULLIF(TRIM(match_method), ''), 'not_recorded') AS method_label")
                     ->selectRaw('COUNT(*) AS total')
                     ->groupBy('method_label')
-                    ->orderByDesc('total')
-                    ->pluck('total', 'method_label')
-                    ->map(fn ($value) => (int) $value)
-                    ->all();
+                    ->get();
+
+                $chatbotMatchMethods = [
+                    'ai_semantic' => 0,
+                    'fallback' => 0,
+                    'exact_match' => 0,
+                    'legacy_rule' => 0,
+                    'not_recorded' => 0,
+                    'other_method' => 0,
+                ];
+
+                foreach ($storedMatchMethods as $storedMethod) {
+                    $method = strtolower(trim((string) $storedMethod->method_label));
+                    $method = str_replace(['_', ' '], '-', $method);
+
+                    if (in_array($method, ['not-recorded', 'notrecorded'], true)) {
+                        $group = 'not_recorded';
+                    } elseif (in_array($method, ['ai-semantic', 'ai-semantic-cache', 'semantic', 'semantic-match', 'ai'], true)) {
+                        $group = 'ai_semantic';
+                    } elseif (in_array($method, ['exact', 'exact-match', 'exact-recovery', 'canonical-question-match', 'canonical-match'], true)) {
+                        $group = 'exact_match';
+                    } elseif (in_array($method, ['rule', 'rule-based', 'rule-based-match'], true)) {
+                        $group = 'legacy_rule';
+                    } elseif (in_array($method, [
+                        'dynamic-local-fallback',
+                        'dynamic-local-fallback-only',
+                        'local-fallback',
+                        'local-fallback-only',
+                        'fallback',
+                        'similarity',
+                        'similarity-match',
+                    ], true)) {
+                        $group = 'fallback';
+                    } else {
+                        $group = 'other_method';
+                    }
+
+                    $chatbotMatchMethods[$group] += (int) $storedMethod->total;
+                }
+
+                $chatbotMatchMethods = array_filter($chatbotMatchMethods, fn ($count) => $count > 0);
             }
         }
 

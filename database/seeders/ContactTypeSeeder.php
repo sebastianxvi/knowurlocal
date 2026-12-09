@@ -53,13 +53,6 @@ class ContactTypeSeeder extends Seeder
                 'is_active' => true,
                 'sort_order' => 5,
             ],
-
-            [
-                'name' => 'Phone',
-                'slug' => 'phone',
-                'is_active' => true,
-                'sort_order' => 6,
-            ],
         ];
 
 
@@ -78,5 +71,9 @@ class ContactTypeSeeder extends Seeder
                 $contactType
             );
         }
+
+        // Hide any legacy Phone type that predates the Hotline-only option.
+        ContactType::where('slug', 'phone')
+            ->update(['is_active' => false]);
     }
 }

@@ -114,14 +114,14 @@
             <div class="support-filter-field support-search-field">
                 <label for="agency-admin-search" class="sr-only">Search agency administrators</label>
                 <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
-                <input type="search" id="agency-admin-search" name="search" placeholder="Search name or email..." value="{{ request('search') }}" autocomplete="off">
+                <input type="search" id="agency-admin-search" name="search" placeholder="Search name, email, or agency..." value="{{ request('search') }}" autocomplete="off">
             </div>
             <button type="submit" class="support-filter-submit admin-icon-button" aria-label="Apply filters" title="Apply filters"><i class="ph-light ph-sliders-horizontal" aria-hidden="true"></i><span class="sr-only">Filter</span></button>
             <button type="button" class="add-agencybtn admin-add-action" onclick="openAgencyInviteModal()" aria-label="Invite agency administrator" title="Invite agency administrator" @disabled($agencies->isEmpty())><i class="ph-light ph-user-plus" aria-hidden="true"></i><span class="sr-only">Invite agency administrator</span></button>
         </form>
     </section>
 
-    @include('admin.components.list-result-meta', ['count' => $status === 'pending' ? $pendingInvites->count() : $agencyAdmins->count(), 'label' => $status === 'pending' ? 'invitation' : 'agency administrator'])
+    @include('admin.components.list-result-meta', ['count' => $status === 'pending' ? $pendingInvites->total() : $agencyAdmins->total(), 'label' => $status === 'pending' ? 'invitation' : 'agency administrator'])
 
     @if($status === 'pending')
     <section class="agency-admin-table-section">
@@ -144,10 +144,10 @@
                 </tbody>
             </table>
         </div>
+        @include('admin.components.table-pagination', ['paginator' => $pendingInvites, 'label' => 'invitations'])
     </section>
     @else
     <section class="agency-admin-table-section">
-        <div class="admin-section-heading"><span class="support-dataset-count">{{ $agencyAdmins->count() }} shown</span></div>
         <div class="table-wrapper aa-table-wrap">
             <table class="table">
                 <thead><tr><th>Administrator</th><th>Agency</th><th>Email</th><th>Account Status</th>@if($status === 'deactivated')<th>Deactivation Reason</th>@endif<th>Actions</th></tr></thead>
@@ -204,6 +204,7 @@
                 </tbody>
             </table>
         </div>
+        @include('admin.components.table-pagination', ['paginator' => $agencyAdmins, 'label' => 'agency administrators'])
     </section>
     @endif
 </div>

@@ -172,8 +172,10 @@ body {
 }
 .status-row tr:last-child td { border-bottom: none; }
 .status-row td:last-child { text-align: right; font-weight: 700; }
-.two-column { width: 100%; margin: 0 -6px; border-collapse: separate; border-spacing: 6px 0; }
+.two-column { width: 100%; margin: 0 -6px; border-collapse: separate; border-spacing: 6px 0; table-layout: fixed; }
 .two-column-cell { width: 50%; vertical-align: top; }
+.two-column-single { table-layout: auto; }
+.two-column-single .two-column-cell { width: 100%; }
 .empty {
     margin-top: 7px;
     padding: 10px;

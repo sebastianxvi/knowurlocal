@@ -81,7 +81,7 @@
                 <h3>How are citizens rating your agency?</h3>
                 <p>Published evaluations received during {{ $periodLabel }}. Only evaluations for your agency are included.</p>
             </div>
-            <span class="analytics-info" data-tooltip="Only published, non-deleted evaluations for your agency are counted. The reporting period follows the date selector above."><i class="ph-light ph-info"></i></span>
+            <span class="analytics-info" tabindex="0" role="img" aria-label="Only published, non-deleted evaluations for your agency are counted. The reporting period follows the date selector above." data-tooltip="Only published, non-deleted evaluations for your agency are counted. The reporting period follows the date selector above."><i class="ph-light ph-info" aria-hidden="true"></i></span>
         </div>
         <div class="analytics-satisfaction-grid">
             <article class="analytics-satisfaction-metric" data-tooltip="Published evaluations submitted to your agency during the selected period.">
@@ -133,7 +133,7 @@
 
     <section class="analytics-grid analytics-grid-2 agency-analytics-lower">
         <article class="analytics-panel">
-            <div class="analytics-panel-head compact"><div><span class="analytics-eyebrow">Current workload</span><h3>Where requests stand</h3><p>Current distribution of this agency's active, non-deleted requests.</p></div><span class="analytics-info" data-tooltip="Statuses reflect the current state of agency-owned support requests."><i class="ph-light ph-info"></i></span></div>
+            <div class="analytics-panel-head compact"><div><span class="analytics-eyebrow">Current workload</span><h3>Where requests stand</h3><p>Current distribution of this agency's active, non-deleted requests.</p></div><span class="analytics-info" tabindex="0" role="img" aria-label="Needs response means the agency has not sent an initial reply. Needs follow-up means the citizen requested more help. Awaiting citizen means the agency replied and is waiting for confirmation. Confirmed resolved means the citizen confirmed the issue was resolved." data-tooltip="Needs response means the agency has not sent an initial reply. Needs follow-up means the citizen requested more help. Awaiting citizen means the agency replied and is waiting for confirmation. Confirmed resolved means the citizen confirmed the issue was resolved."><i class="ph-light ph-info" aria-hidden="true"></i></span></div>
             <div class="agency-status-list">
                 @foreach(['pending'=>['Needs response','pending'],'needs_follow_up'=>['Needs follow-up','followup'],'awaiting_confirmation'=>['Awaiting citizen','confirmation'],'answered'=>['Confirmed resolved','answered']] as $key=>$item)
                     @php($amount=(int)($statusCounts[$key] ?? 0))

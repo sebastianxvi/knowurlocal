@@ -388,50 +388,7 @@
         </div>
 
         <!-- ================= FOOTER ================= -->
-        <div class="footer">
-
-            <!-- RESULTS -->
-            <span class="result-info">
-                Showing {{ $faqs->firstItem() ?? 0 }} 
-                to {{ $faqs->lastItem() ?? 0 }} 
-                of {{ $faqs->total() }} results
-            </span>
-
-            <!-- PAGINATION -->
-            <div class="pagination-modern">
-
-                {{-- PREVIOUS --}}
-                @if ($faqs->onFirstPage())
-                    <span class="arrow disabled">
-                        <i class="ph-light ph-caret-left"></i>
-                    </span>
-                @else
-                    <a href="{{ $faqs->previousPageUrl() }}" class="arrow">
-                        <i class="ph-light ph-caret-left"></i>
-                    </a>
-                @endif
-
-                {{-- PAGE NUMBER --}}
-                <span class="page-indicator">
-                    Page {{ $faqs->currentPage() }}
-                </span>
-
-                {{-- NEXT --}}
-                @if ($faqs->hasMorePages())
-                    <a href="{{ $faqs->nextPageUrl() }}" class="arrow">
-                        <i class="ph-light ph-caret-right"></i>
-                    </a>
-                @else
-                    <span class="arrow disabled">
-                        <i class="ph-light ph-caret-right"></i>
-                    </span>
-                @endif
-
-            </div>
-
-        
-
-    </div>
+        @include('admin.components.table-pagination', ['paginator' => $faqs, 'label' => 'FAQs'])
 
 </div>
 

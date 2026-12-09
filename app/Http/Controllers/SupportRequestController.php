@@ -55,8 +55,20 @@ public function index(Request $request)
         $search = trim((string) $request->query('search', ''));
         $ticketsQuery = SupportRequest::withTrashed()->with(['user', 'agency', 'latestResponse.components', 'responses.admin', 'responses.components'])->orderByDesc('updated_at');
         if ($search !== '') {
-            $ticketsQuery->where(function ($q) use ($search) {
-                $q->where('question', 'like', '%'.$search.'%')->orWhere('id', ctype_digit($search) ? (int)$search : -1)->orWhereHas('user', function ($u) use ($search) { $u->where('first_name','like','%'.$search.'%')->orWhere('last_name','like','%'.$search.'%')->orWhere('email','like','%'.$search.'%'); })->orWhereHas('agency', function ($a) use ($search) { $a->where('agency_name','like','%'.$search.'%'); });
+            $searchTerm = mb_strtolower($search, 'UTF-8');
+            $like = '%' . $searchTerm . '%';
+            $ticketsQuery->where(function ($q) use ($searchTerm, $like) {
+                $q->whereRaw('LOWER(COALESCE(question, \'\')) LIKE ?', [$like])
+                    ->orWhere('id', ctype_digit($searchTerm) ? (int) $searchTerm : -1)
+                    ->orWhereHas('user', function ($user) use ($like) {
+                        $user->whereRaw('LOWER(COALESCE(first_name, \'\')) LIKE ?', [$like])
+                            ->orWhereRaw('LOWER(COALESCE(last_name, \'\')) LIKE ?', [$like])
+                            ->orWhereRaw('LOWER(COALESCE(email, \'\')) LIKE ?', [$like]);
+                    })
+                    ->orWhereHas('agency', function ($agency) use ($like) {
+                        $agency->whereRaw('LOWER(COALESCE(agency_name, \'\')) LIKE ?', [$like])
+                            ->orWhereRaw('LOWER(COALESCE(agency_abbreviation, \'\')) LIKE ?', [$like]);
+                    });
             });
         }
         $tickets = $ticketsQuery->get();

@@ -317,28 +317,64 @@
     const renderMethods = (methods) => {
         const host = root.querySelector('[data-chatbot-method-chart]'); if (!host) return;
         host.replaceChildren();
-        const knownMethods = {
-            'ai-semantic': { label:'AI semantic match', className:'semantic', description:'AI selected a published FAQ based on the meaning of the question.' },
-            'ai-semantic-cache': { label:'Cached AI semantic match', className:'semantic-cache', description:'A previously validated semantic FAQ match was reused.' },
-            'dynamic-local-fallback': { label:'Local FAQ fallback', className:'similarity', description:'Local matching selected an FAQ when semantic retrieval did not return one.' },
-            'dynamic-local-fallback-only': { label:'Local fallback only', className:'local-fallback-only', description:'Local matching selected the FAQ in fallback-only mode.' },
-            'semantic': { label:'Semantic match (legacy)', className:'semantic', description:'A historical semantic matcher selected the FAQ.' },
-            'similarity': { label:'Similarity match (legacy)', className:'similarity', description:'A historical similarity matcher selected the FAQ.' },
-            'rule': { label:'Rule-based match (legacy)', className:'rule', description:'A historical matching rule selected the FAQ.' },
-            'not_recorded': { label:'Method not recorded', className:'other', description:'The conversation supplied an FAQ answer, but its matching method was not saved.' },
+        const methodGroups = {
+            ai_semantic: {
+                label:'AI semantic match',
+                className:'semantic',
+                description:'The AI selected an FAQ based on the meaning of the question. Cached results and older AI or semantic labels are included.'
+            },
+            fallback: {
+                label:'Fallback match',
+                className:'similarity',
+                description:'Used when AI is unavailable, returns no safe FAQ, or fallback-only mode is enabled. It compares the question with saved FAQ questions and keywords, allowing similar phrasing and small typos. Older similarity and fallback labels are included.'
+            },
+            exact_match: {
+                label:'Exact question match',
+                className:'other',
+                description:'The question matched an English or Filipino FAQ question after case, spacing, and punctuation normalization. This includes the older exact recovery and canonical question labels.'
+            },
+            legacy_rule: {
+                label:'Rule-based match (legacy)',
+                className:'other',
+                description:'This FAQ was selected by an older rule-based matcher that is no longer used by the current FAQ service.'
+            },
+            not_recorded: {
+                label:'Method not recorded',
+                className:'other',
+                description:'The conversation returned an FAQ answer, but its matching method was not saved.'
+            },
+            other_method: {
+                label:'Other recorded labels',
+                className:'other',
+                description:'Saved method names that do not match the known AI, fallback, exact, or rule-based methods are combined here.'
+            },
         };
-        const entries = Object.entries(methods || {}).map(([key, rawValue]) => {
+        const aliases = {
+            ai_semantic: ['ai-semantic', 'ai-semantic-cache', 'semantic', 'semantic-match', 'ai'],
+            fallback: ['dynamic-local-fallback', 'dynamic-local-fallback-only', 'local-fallback', 'local-fallback-only', 'fallback', 'similarity', 'similarity-match'],
+            exact_match: ['exact', 'exact-match', 'exact-recovery', 'canonical-question-match', 'canonical-match'],
+            legacy_rule: ['rule', 'rule-based', 'rule-based-match'],
+            not_recorded: ['', 'not-recorded', 'notrecorded'],
+            other_method: ['other-method', 'other-legacy-methods'],
+        };
+        const grouped = Object.fromEntries(Object.keys(methodGroups).map(key => [key, 0]));
+        Object.entries(methods || {}).forEach(([key, rawValue]) => {
             const value = Number(rawValue || 0);
-            const fallbackLabel = key.split(/[-_]+/).filter(Boolean).map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-            const details = knownMethods[key] || { label:fallbackLabel || 'Other method', className:'other', description:'A recorded FAQ matching method.' };
-            return { key, value, ...details };
-        }).filter(entry => entry.value > 0);
+            if (!Number.isFinite(value) || value <= 0) return;
+            const normalized = String(key).trim().toLowerCase().replace(/[_\s]+/g, '-');
+            const group = Object.keys(aliases).find(name => aliases[name].includes(normalized)) || 'other_method';
+            grouped[group] += value;
+        });
+        const entries = Object.entries(methodGroups)
+            .map(([key, details]) => ({ key, value:grouped[key], ...details }))
+            .filter(entry => entry.value > 0);
         const total = entries.reduce((sum, item) => sum + item.value, 0);
         if (!total) { host.innerHTML = '<div class="analytics-empty">No FAQ matching data has been recorded yet.</div>'; return; }
         entries.forEach(entry => {
             const row = document.createElement('div'); row.className = 'analytics-method-row';
             const share = Math.round((entry.value / total) * 100);
             row.dataset.tooltip = `${entry.label}: ${entry.description} Used ${numberFormat.format(entry.value)} times (${share}% of recorded FAQ matches).`;
+            row.setAttribute('aria-label', row.dataset.tooltip);
             const labelLine = document.createElement('div'); labelLine.className = 'method-label';
             const label = document.createElement('span');
             const dot = document.createElement('i'); dot.className = `legend-dot ${entry.className}`;

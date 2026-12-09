@@ -54,8 +54,10 @@
                     <span class="sr-only">Filter</span>
                 </button>
                 @if($search !== '' || $ratingFilter !== 'all')
-                    <a class="support-filter-clear" href="{{ route('admin.evaluations.overview') }}">
-                        <i class="ph-light ph-x" aria-hidden="true"></i><span>Clear</span>
+                    <a class="support-filter-clear admin-icon-button" href="{{ route('admin.evaluations.overview') }}"
+                       aria-label="Clear filters" title="Clear filters">
+                        <i class="ph-light ph-x" aria-hidden="true"></i>
+                        <span class="sr-only">Clear filters</span>
                     </a>
                 @endif
             </form>
@@ -118,38 +120,7 @@
         </table>
     </div>
 
-    {{-- Match the exact footer and pagination structure used by NGA & NGO Management. --}}
-    <div class="footer">
-        <span class="result-info">
-            Showing {{ $agencies->firstItem() ?? 0 }}
-            to {{ $agencies->lastItem() ?? 0 }}
-            of {{ $agencies->total() }} results
-        </span>
-
-        <div class="pagination-modern" aria-label="Agency results pagination">
-            @if ($agencies->onFirstPage())
-                <span class="arrow disabled" aria-disabled="true">
-                    <i class="ph-light ph-caret-left" aria-hidden="true"></i>
-                </span>
-            @else
-                <a href="{{ $agencies->previousPageUrl() }}" class="arrow" aria-label="Previous page">
-                    <i class="ph-light ph-caret-left" aria-hidden="true"></i>
-                </a>
-            @endif
-
-            <span class="page-indicator" aria-current="page">Page {{ $agencies->currentPage() }}</span>
-
-            @if ($agencies->hasMorePages())
-                <a href="{{ $agencies->nextPageUrl() }}" class="arrow" aria-label="Next page">
-                    <i class="ph-light ph-caret-right" aria-hidden="true"></i>
-                </a>
-            @else
-                <span class="arrow disabled" aria-disabled="true">
-                    <i class="ph-light ph-caret-right" aria-hidden="true"></i>
-                </span>
-            @endif
-        </div>
-    </div>
+    @include('admin.components.table-pagination', ['paginator' => $agencies, 'label' => 'agencies'])
 </div>
 @endsection
 

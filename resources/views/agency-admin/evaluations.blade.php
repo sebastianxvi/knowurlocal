@@ -121,12 +121,13 @@
                 <div class="admin-empty-state"><i class="ph-light ph-chat-circle-text"></i><h3>{{ $filter === 'all' ? 'No evaluations yet' : 'No matching evaluations' }}</h3><p>{{ $filter === 'all' ? 'Public feedback for your agency will appear here.' : 'There are no evaluations in this response category.' }}</p></div>
             @endforelse
         </div>
-        <div class="admin-pagination">{{ $evaluations->links() }}</div>
+        @include('admin.components.table-pagination', ['paginator' => $evaluations, 'label' => 'evaluations'])
     </section>
 </div>
 @endsection
 
 @push('styles')
+<link rel="stylesheet" href="{{ asset('cssfiles/components/table.css') }}">
 <style>
 .evaluation-reviewer-identity{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .evaluation-reviewer-avatar{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:0 0 28px;border-radius:50%;overflow:hidden;background:#e8edf3;color:#94a3b8;position:relative}

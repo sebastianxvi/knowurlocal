@@ -123,10 +123,9 @@ class CategoryController extends Controller
                 $request->input('search')
             );
 
-            $query->where(
-                'category_name',
-                'like',
-                '%' . $search . '%'
+            $query->whereRaw(
+                'LOWER(category_name) LIKE ?',
+                ['%' . mb_strtolower($search, 'UTF-8') . '%']
             );
         }
 

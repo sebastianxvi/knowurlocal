@@ -148,18 +148,16 @@
         <tr><td>Logged chatbot errors</td><td class="amber">{{ number_format($chatbotErrors) }}</td></tr>
     </table>
 
-    <div class="section-subtitle" style="margin-top:9px;margin-bottom:4px;">How answered FAQ lookups were matched</div>
+    <div class="section-subtitle" style="margin-top:9px;margin-bottom:4px;">FAQ matching methods</div>
     @php
         $matchTotal = max(1, array_sum($chatbotMatchMethods));
         $chatbotMethodLabels = [
-            'ai-semantic' => 'AI semantic match',
-            'ai-semantic-cache' => 'Cached AI semantic match',
-            'dynamic-local-fallback' => 'Local FAQ fallback',
-            'dynamic-local-fallback-only' => 'Local fallback only',
-            'semantic' => 'Semantic match (legacy)',
-            'similarity' => 'Similarity match (legacy)',
-            'rule' => 'Rule-based match (legacy)',
+            'ai_semantic' => 'AI semantic match',
+            'fallback' => 'Fallback match',
+            'exact_match' => 'Exact question match',
+            'legacy_rule' => 'Rule-based match (legacy)',
             'not_recorded' => 'Method not recorded',
+            'other_method' => 'Other recorded labels',
         ];
     @endphp
     <table class="bar-table">
@@ -167,36 +165,57 @@
             @php
                 $methodWidth = round(($count / $matchTotal) * 100);
             @endphp
-            <tr><td class="bar-name">{{ $chatbotMethodLabels[$method] ?? \Illuminate\Support\Str::headline($method) }}</td><td><div class="bar-track"><div class="bar-fill {{ str_contains($method, 'fallback') || $method === 'similarity' ? '' : 'bar-fill-purple' }}" style="width:{{ $methodWidth }}%"></div></div></td><td class="bar-value">{{ number_format($count) }}</td></tr>
+            <tr><td class="bar-name">{{ $chatbotMethodLabels[$method] ?? 'Other recorded labels' }}</td><td><div class="bar-track"><div class="bar-fill {{ $method === 'ai_semantic' ? 'bar-fill-purple' : '' }}" style="width:{{ $methodWidth }}%"></div></div></td><td class="bar-value">{{ number_format($count) }}</td></tr>
         @empty
             <tr><td colspan="3">No answered FAQ matching methods have been recorded.</td></tr>
         @endforelse
     </table>
-    <div class="callout">Direct agency-directory answers are counted separately from FAQ retrieval. Matching methods include the current AI semantic/cache and local fallback paths, as well as historical methods still present in the logs.</div>
+    <div class="callout">AI semantic match includes cached and older AI/semantic labels. Fallback match includes the current dynamic fallback and older similarity/fallback labels. Exact question match includes historical exact recovery and canonical question labels. Rule-based matches are identified as legacy. Direct agency-directory answers are reported separately because they do not come from FAQ retrieval.</div>
 </section>
 
 <section class="section">
     <div class="section-kicker">Knowledge usage</div>
-    <h2 class="section-title">Which answers and agency topics are used most?</h2>
-    <p class="section-subtitle">Frequently used FAQs can help administrators understand what information citizens rely on most.</p>
-    <div class="two-column">
-        <table class="report-table two-column-cell">
-            <thead><tr><th>#</th><th>FAQ</th><th class="number">Uses</th></tr></thead>
-            <tbody>
-            @forelse($popularFaqs as $faq)
-                <tr><td>{{ $loop->iteration }}</td><td>{{ $faq->faq?->question ?? 'FAQ unavailable' }}<br><span class="muted">{{ $faq->faq?->agency?->agency_name ?? 'No agency' }}</span></td><td class="number">{{ number_format($faq->usage_count) }}</td></tr>
-            @empty <tr><td colspan="3">No FAQ usage recorded.</td></tr> @endforelse
-            </tbody>
+    <h2 class="section-title">Which information do citizens use most?</h2>
+    <p class="section-subtitle">Usage totals highlight the FAQ answers and agency directory topics citizens rely on most.</p>
+    @php
+        $showPopularFaqs = $popularFaqs->isNotEmpty();
+        $showPopularAgencies = $popularAgencies->isNotEmpty();
+        $showBothKnowledgeTables = $showPopularFaqs && $showPopularAgencies;
+    @endphp
+    @if($showPopularFaqs || $showPopularAgencies)
+        <table class="two-column {{ $showBothKnowledgeTables ? 'two-column-split' : 'two-column-single' }}">
+            <tr>
+                @if($showPopularFaqs)
+                    <td class="two-column-cell">
+                        <table class="report-table">
+                            <colgroup><col style="width: 9%"><col style="width: 71%"><col style="width: 20%"></colgroup>
+                            <thead><tr><th>#</th><th>FAQ</th><th class="number">Uses</th></tr></thead>
+                            <tbody>
+                                @foreach($popularFaqs as $faq)
+                                    <tr><td>{{ $loop->iteration }}</td><td>{{ $faq->faq?->question ?? 'FAQ unavailable' }}<br><span class="muted">{{ $faq->faq?->agency?->agency_name ?? 'No agency' }}</span></td><td class="number">{{ number_format($faq->usage_count) }}</td></tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </td>
+                @endif
+                @if($showPopularAgencies)
+                    <td class="two-column-cell">
+                        <table class="report-table">
+                            <colgroup><col style="width: 9%"><col style="width: 71%"><col style="width: 20%"></colgroup>
+                            <thead><tr><th>#</th><th>Agency topic</th><th class="number">Questions</th></tr></thead>
+                            <tbody>
+                                @foreach($popularAgencies as $agency)
+                                    <tr><td>{{ $loop->iteration }}</td><td>{{ $agency->agency?->agency_name ?? 'Agency unavailable' }}</td><td class="number">{{ number_format($agency->interaction_count) }}</td></tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </td>
+                @endif
+            </tr>
         </table>
-        <table class="report-table two-column-cell">
-            <thead><tr><th>#</th><th>Agency topic</th><th class="number">Questions</th></tr></thead>
-            <tbody>
-            @forelse($popularAgencies as $agency)
-                <tr><td>{{ $loop->iteration }}</td><td>{{ $agency->agency?->agency_name ?? 'Agency unavailable' }}</td><td class="number">{{ number_format($agency->interaction_count) }}</td></tr>
-            @empty <tr><td colspan="3">No agency-related chatbot questions recorded.</td></tr> @endforelse
-            </tbody>
-        </table>
-    </div>
+    @else
+        <div class="empty">No FAQ usage or agency-related chatbot questions have been recorded.</div>
+    @endif
 </section>
 
 <section class="section">

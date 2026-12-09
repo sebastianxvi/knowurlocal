@@ -471,13 +471,15 @@ class AgencyAdminController extends Controller
             ->orderByDesc('updated_at');
 
         if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('question', 'like', '%' . $search . '%')
-                    ->orWhere('id', ctype_digit($search) ? (int) $search : -1)
-                    ->orWhereHas('user', function ($uq) use ($search) {
-                        $uq->where('first_name', 'like', '%' . $search . '%')
-                            ->orWhere('last_name', 'like', '%' . $search . '%')
-                            ->orWhere('email', 'like', '%' . $search . '%');
+            $searchTerm = mb_strtolower($search, 'UTF-8');
+            $like = '%' . $searchTerm . '%';
+            $query->where(function ($q) use ($searchTerm, $like) {
+                $q->whereRaw('LOWER(COALESCE(question, \'\')) LIKE ?', [$like])
+                    ->orWhere('id', ctype_digit($searchTerm) ? (int) $searchTerm : -1)
+                    ->orWhereHas('user', function ($uq) use ($like) {
+                        $uq->whereRaw('LOWER(COALESCE(first_name, \'\')) LIKE ?', [$like])
+                            ->orWhereRaw('LOWER(COALESCE(last_name, \'\')) LIKE ?', [$like])
+                            ->orWhereRaw('LOWER(COALESCE(email, \'\')) LIKE ?', [$like]);
                     });
             });
         }
@@ -840,11 +842,11 @@ class AgencyAdminController extends Controller
 
         $search = trim((string) $request->query('search', ''));
         if ($search !== '') {
-            $like = '%' . $search . '%';
+            $like = '%' . mb_strtolower($search, 'UTF-8') . '%';
             $query->where(function ($q) use ($like) {
-                $q->where('question', 'LIKE', $like)
-                    ->orWhere('answer', 'LIKE', $like)
-                    ->orWhere('keywords', 'LIKE', $like);
+                $q->whereRaw('LOWER(COALESCE(question, \'\')) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(COALESCE(answer, \'\')) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(COALESCE(keywords, \'\')) LIKE ?', [$like]);
             });
         }
 

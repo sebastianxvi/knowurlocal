@@ -538,16 +538,15 @@ class TemporaryNgoSeeder extends Seeder
             }
 
             /*
-             * "Phone" is intentionally used instead of assuming every
-             * published contact is a hotline or landline. The source only
-             * labels the column "CONTACT NO.".
+             * The source labels these values "CONTACT NO.". Store them as
+             * Hotline contacts, the system's canonical type for phone numbers.
              */
-            $phoneType = ContactType::updateOrCreate(
-                ['slug' => 'phone'],
+            $hotlineType = ContactType::updateOrCreate(
+                ['slug' => 'hotline'],
                 [
-                    'name' => 'Phone',
+                    'name' => 'Hotline',
                     'is_active' => true,
-                    'sort_order' => 6,
+                    'sort_order' => 1,
                 ]
             );
 
@@ -657,23 +656,19 @@ class TemporaryNgoSeeder extends Seeder
                 }
 
                 /*
-                 * The accreditation register provides a generic CONTACT NO.
-                 * field. Store each published number as a Phone contact rather
-                 * than misclassifying it as a hotline or landline.
-                 *
-                 * Multiple numbers separated by "/" become separate contacts
-                 * so each can be called independently from the public profile.
-                 * Only records owned by this seeder are synchronized; other
-                 * administrator-managed contacts are preserved.
+                 * Multiple numbers separated by "/" become separate Hotline
+                 * contacts so each can be called independently from the public
+                 * profile. Only records owned by this seeder are synchronized;
+                 * other administrator-managed contacts are preserved.
                  */
-                $phoneNumbers = collect(preg_split('/\\s*\\/\\s*/', $contactNo))
+                $contactNumbers = collect(preg_split('/\\s*\\/\\s*/', $contactNo))
                     ->map(static fn (string $number): string => trim($number))
                     ->filter()
                     ->values();
 
                 $seededContactLabels = [];
 
-                foreach ($phoneNumbers as $index => $phoneNumber) {
+                foreach ($contactNumbers as $index => $contactNumber) {
                     $label = $index === 0
                         ? 'Accreditation contact number'
                         : 'Alternate contact number ' . ($index + 1);
@@ -681,15 +676,15 @@ class TemporaryNgoSeeder extends Seeder
                     $seededContactLabels[] = $label;
 
                     $contact = AgencyContact::where('agency_id', $agency->id)
-                        ->where('contact_type_id', $phoneType->id)
+                        ->where('contact_type_id', $hotlineType->id)
                         ->where('label', $label)
                         ->first();
 
                     $contactData = [
                         'agency_id' => $agency->id,
-                        'contact_type_id' => $phoneType->id,
+                        'contact_type_id' => $hotlineType->id,
                         'label' => $label,
-                        'value' => $phoneNumber,
+                        'value' => $contactNumber,
                         'is_primary' => $index === 0,
                         'sort_order' => $index + 1,
                     ];
@@ -711,7 +706,7 @@ class TemporaryNgoSeeder extends Seeder
 
                 // Remove only obsolete contacts previously created by this seeder.
                 $obsoleteSeederContacts = AgencyContact::where('agency_id', $agency->id)
-                    ->where('contact_type_id', $phoneType->id)
+                    ->where('contact_type_id', $hotlineType->id)
                     ->where(function ($query) {
                         $query->where('label', 'Accreditation contact number')
                             ->orWhere('label', 'like', 'Alternate contact number %');
@@ -736,7 +731,7 @@ class TemporaryNgoSeeder extends Seeder
         $this->command?->info("Updated: {$updated}");
         $this->command?->info("Restored: {$restored}");
         $this->command?->info("Unchanged: {$unchanged}");
-        $this->command?->info("Phone contacts created: {$contactsCreated}");
-        $this->command?->info("Phone contacts updated: {$contactsUpdated}");
+        $this->command?->info("Hotline contacts created: {$contactsCreated}");
+        $this->command?->info("Hotline contacts updated: {$contactsUpdated}");
     }
 }

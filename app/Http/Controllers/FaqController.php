@@ -589,17 +589,17 @@ public function index(Request $request)
         $search = trim((string) $request->input('search'));
 
         if ($search !== '') {
-            $like = '%' . $search . '%';
+            $like = '%' . mb_strtolower($search, 'UTF-8') . '%';
 
             $query->where(function ($q) use ($like) {
 
-                $q->where('question', 'LIKE', $like)
-                    ->orWhere('answer', 'LIKE', $like)
-                    ->orWhere('keywords', 'LIKE', $like)
+                $q->whereRaw('LOWER(COALESCE(question, \'\')) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(COALESCE(answer, \'\')) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(COALESCE(keywords, \'\')) LIKE ?', [$like])
                     ->orWhereHas('agency', function ($agencyQuery) use ($like) {
                         $agencyQuery
-                            ->where('agency_name', 'LIKE', $like)
-                            ->orWhere('agency_abbreviation', 'LIKE', $like);
+                            ->whereRaw('LOWER(COALESCE(agency_name, \'\')) LIKE ?', [$like])
+                            ->orWhereRaw('LOWER(COALESCE(agency_abbreviation, \'\')) LIKE ?', [$like]);
                     });
             });
         }

@@ -1056,53 +1056,7 @@
         </div>
 
         <!-- FOOTER -->
-        <div class="footer">
-
-            <div class="result-info">
-                Showing {{ $logs->firstItem() ?? 0 }} 
-                to {{ $logs->lastItem() ?? 0 }} 
-                of {{ $logs->total() }} results
-            </div>
-
-            <div class="pagination-modern">
-
-                @if ($logs->onFirstPage())
-                    <span class="arrow disabled">
-                        <svg viewBox="0 0 24 24" width="14" height="14">
-                            <path d="M15 6L9 12L15 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
-                @else
-                    <a href="{{ $logs->previousPageUrl() }}" class="arrow">
-                        <svg viewBox="0 0 24 24" width="14" height="14">
-                            <path d="M15 6L9 12L15 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </a>
-                @endif
-
-                <span class="page-indicator">
-                    Page {{ $logs->currentPage() }}
-                </span>
-
-                @if ($logs->hasMorePages())
-                    <a href="{{ $logs->nextPageUrl() }}" class="arrow">
-                        <svg viewBox="0 0 24 24" width="14" height="14">
-                            <path d="M9 6L15 12L9 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </a>
-                @else
-                    <span class="arrow disabled">
-                        <svg viewBox="0 0 24 24" width="14" height="14">
-                            <path d="M9 6L15 12L9 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
-                @endif
-
-            </div>
-
-        
-
-    </div>
+        @include('admin.components.table-pagination', ['paginator' => $logs, 'label' => 'activity log entries'])
 
 </div>
 

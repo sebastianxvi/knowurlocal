@@ -123,7 +123,7 @@
                 <h3>How are citizens rating public services?</h3>
                 <p>Published evaluations received during {{ $periodLabel }} across all active agencies.</p>
             </div>
-            <span class="analytics-info" data-tooltip="Only published, non-deleted evaluations are included. The reporting period follows the date selector above."><i class="ph-light ph-info"></i></span>
+            <span class="analytics-info" tabindex="0" role="img" aria-label="Only published, non-deleted evaluations are included. The reporting period follows the date selector above." data-tooltip="Only published, non-deleted evaluations are included. The reporting period follows the date selector above."><i class="ph-light ph-info" aria-hidden="true"></i></span>
         </div>
         <div class="analytics-satisfaction-grid">
             <article class="analytics-satisfaction-metric" data-tooltip="The number of published evaluations submitted during the selected period.">
@@ -213,18 +213,18 @@
         <article class="analytics-panel analytics-donut-panel">
             <div class="analytics-panel-head compact">
                 <div><span class="analytics-eyebrow">Current workload</span><h3>What still needs action?</h3><p>See which requests are still in progress and which ones are finished.</p></div>
-                <span class="analytics-info" data-tooltip="A request can stay open while waiting for an admin response, a citizen confirmation, or a follow-up. "Answered" means the request is complete."><i class="ph-light ph-info"></i></span>
+                <span class="analytics-info" tabindex="0" role="img" aria-label="Pending means an agency response is due. Needs follow-up means the citizen asked for more help. Waiting for confirmation means the agency replied and the citizen has not confirmed the outcome. Answered means the citizen confirmed the issue was resolved." data-tooltip="Pending means an agency response is due. Needs follow-up means the citizen asked for more help. Waiting for confirmation means the agency replied and the citizen has not confirmed the outcome. Answered means the citizen confirmed the issue was resolved."><i class="ph-light ph-info" aria-hidden="true"></i></span>
             </div>
             <div class="analytics-donut-layout">
                 <div class="analytics-donut" data-status-chart></div>
                 <div class="analytics-donut-legend" data-status-legend>
                     @foreach([
-                        ['key'=>'pending','label'=>'Pending','class'=>'pending'],
-                        ['key'=>'awaiting_confirmation','label'=>'Waiting for confirmation','class'=>'confirmation'],
-                        ['key'=>'needs_follow_up','label'=>'Needs follow-up','class'=>'followup'],
-                        ['key'=>'answered','label'=>'Answered','class'=>'answered'],
+                        ['key'=>'pending','label'=>'Pending','class'=>'pending','description'=>'Waiting for an agency administrator to send the first response.'],
+                        ['key'=>'awaiting_confirmation','label'=>'Waiting for confirmation','class'=>'confirmation','description'=>'The agency replied and is waiting for the citizen to confirm the outcome.'],
+                        ['key'=>'needs_follow_up','label'=>'Needs follow-up','class'=>'followup','description'=>'The citizen asked for more help after an agency response.'],
+                        ['key'=>'answered','label'=>'Answered','class'=>'answered','description'=>'The citizen confirmed that the issue was resolved.'],
                     ] as $item)
-                        <div class="analytics-legend-row" data-status-row="{{ $item['key'] }}" data-tooltip="{{ $item['label'] }} requests in the current system. Hover to see how many are in this stage.">
+                        <div class="analytics-legend-row" tabindex="0" data-status-row="{{ $item['key'] }}" data-tooltip="{{ $item['label'] }}: {{ $item['description'] }}">
                             <span><i class="legend-dot {{ $item['class'] }}"></i>{{ $item['label'] }}</span><strong data-status="{{ $item['key'] }}">{{ number_format($queueStatusCounts[$item['key']] ?? 0) }}</strong>
                         </div>
                     @endforeach
@@ -252,7 +252,7 @@
     <section class="analytics-panel">
         <div class="analytics-panel-head">
             <div><span class="analytics-eyebrow">Where is demand coming from?</span><h3>Which agencies receive the most requests?</h3><p>Request totals for {{ $periodLabel }}. A higher number means more demand, not better or worse agency performance.</p></div>
-            <span class="analytics-info" data-tooltip="This is a demand list, not a performance ranking. It helps admins see which agencies may be handling more citizen questions."><i class="ph-light ph-info"></i></span>
+            <span class="analytics-info" tabindex="0" role="img" aria-label="This list ranks agencies by the number of support requests linked to them during the selected period. It measures demand, not agency performance." data-tooltip="This list ranks agencies by the number of support requests linked to them during the selected period. It measures demand, not agency performance."><i class="ph-light ph-info" aria-hidden="true"></i></span>
         </div>
         <div class="analytics-ranking-bars" data-support-agencies>
             @forelse($topSupportAgencies as $item)
@@ -281,7 +281,7 @@
 
     <section class="analytics-grid analytics-grid-2">
         <article class="analytics-panel">
-            <div class="analytics-panel-head compact"><div><span class="analytics-eyebrow">FAQ retrieval</span><h3>How was a FAQ selected?</h3><p>These are answered conversations linked to an FAQ. AI semantic matching and local fallback are the current retrieval paths.</p></div></div>
+            <div class="analytics-panel-head compact"><div><span class="analytics-eyebrow">FAQ retrieval</span><h3>Which method matched the FAQ?</h3><p>AI semantic match, fallback match, and exact question match are shown separately. Older rule-based matches are identified as legacy.</p></div></div>
             <div class="analytics-method-chart" data-chatbot-method-chart></div>
             <div class="analytics-method-note">Direct agency-directory answers: <strong data-metric="agency_directory_answers">{{ number_format($agencyDirectoryAnswers) }}</strong>. They are reported separately because they do not come from FAQ retrieval.</div>
         </article>

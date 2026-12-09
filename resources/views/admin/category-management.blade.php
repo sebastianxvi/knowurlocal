@@ -358,49 +358,7 @@
 </div>
 
 <!-- ================= FOOTER ================= -->
-        <div class="footer">
-
-            <!-- RESULTS -->
-            <span class="result-info">
-                Showing {{ $categories->firstItem() ?? 0 }}
-                to {{ $categories->lastItem() ?? 0 }}
-                of {{ $categories->total() }} results
-            </span>
-
-            <!-- PAGINATION -->
-            <div class="pagination-modern">
-
-                {{-- PREVIOUS --}}
-                @if ($categories->onFirstPage())
-                    <span class="arrow disabled">
-                        <i class="ph-light ph-caret-left"></i>
-                    </span>
-                @else
-                    <a href="{{ $categories->previousPageUrl() }}" class="arrow">
-                        <i class="ph-light ph-caret-left"></i>
-                    </a>
-                @endif
-
-                {{-- PAGE NUMBER --}}
-                <span class="page-indicator">
-                    Page {{ $categories->currentPage() }}
-                </span>
-
-                {{-- NEXT --}}
-                @if ($categories->hasMorePages())
-                    <a href="{{ $categories->nextPageUrl() }}" class="arrow">
-                        <i class="ph-light ph-caret-right"></i>
-                    </a>
-                @else
-                    <span class="arrow disabled">
-                        <i class="ph-light ph-caret-right"></i>
-                    </span>
-                @endif
-
-            </div>
-
-        
-</div>
+        @include('admin.components.table-pagination', ['paginator' => $categories, 'label' => 'categories'])
 
 <div id="modal-back" class="back">
 

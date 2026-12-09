@@ -450,6 +450,10 @@
     flex-shrink: 0;
 }
 
+.table-pagination .pagination-modern {
+    margin-top: 0 !important;
+}
+
 
 /* =========================================================
    PAGINATION ARROW

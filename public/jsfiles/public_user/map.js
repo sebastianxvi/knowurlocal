@@ -2363,21 +2363,6 @@ const agencyOfficeHeadSection =
         },
 
 
-        phone: {
-
-            icon:
-                'ph-phone',
-
-            label:
-                'Phone',
-
-            buildHref:
-                value =>
-                    `tel:${value}`
-
-        },
-
-
         landline: {
 
             icon:
@@ -3226,7 +3211,7 @@ if (agencyOfficeHeadSection) {
                     /*
                      * Normalize the contact type.
                      */
-                    const typeSlug =
+                    const originalTypeSlug =
                         String(
                             contact
                                 ?.contact_type
@@ -3234,6 +3219,12 @@ if (agencyOfficeHeadSection) {
                         )
                         .trim()
                         .toLowerCase();
+
+                    // Legacy Phone records display through the Hotline type.
+                    const typeSlug =
+                        originalTypeSlug === 'phone'
+                            ? 'hotline'
+                            : originalTypeSlug;
 
 
                     /*
@@ -3287,9 +3278,9 @@ if (agencyOfficeHeadSection) {
                     const label =
                         String(
                             contact?.label ||
-                            contact
-                                ?.contact_type
-                                ?.name ||
+                            (originalTypeSlug === 'phone'
+                                ? 'Hotline'
+                                : contact?.contact_type?.name) ||
                             config.label
                         ).trim();
 

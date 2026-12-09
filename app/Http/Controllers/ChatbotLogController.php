@@ -123,32 +123,24 @@ class ChatbotLogController extends Controller
              * trim() removes unnecessary whitespace
              * from the user's search input.
              */
-            $search = trim($request->search);
+            $search = '%' . mb_strtolower(trim((string) $request->search), 'UTF-8') . '%';
 
-            if ($search !== '') {
+            if ($search !== '%%') {
 
                 $query->where(function ($q) use ($search) {
 
                     /*
                      * QUESTION
                      */
-                    $q->where(
-                        'question',
-                        'LIKE',
-                        "%{$search}%"
-                    )
+                    $q->whereRaw('LOWER(COALESCE(question, \'\')) LIKE ?', [$search])
 
                     /*
                      * ANSWER
                      */
-                    ->orWhere(
-                        'answer',
-                        'LIKE',
-                        "%{$search}%"
-                    )
-                    ->orWhere('outcome', 'LIKE', "%{$search}%")
-                    ->orWhere('match_method', 'LIKE', "%{$search}%")
-                    ->orWhere('response_language', 'LIKE', "%{$search}%")
+                    ->orWhereRaw('LOWER(COALESCE(answer, \'\')) LIKE ?', [$search])
+                    ->orWhereRaw('LOWER(COALESCE(outcome, \'\')) LIKE ?', [$search])
+                    ->orWhereRaw('LOWER(COALESCE(match_method, \'\')) LIKE ?', [$search])
+                    ->orWhereRaw('LOWER(COALESCE(response_language, \'\')) LIKE ?', [$search])
 
                     /*
                      * USER NAME
@@ -156,21 +148,9 @@ class ChatbotLogController extends Controller
                     ->orWhereHas('user', function ($userQuery) use ($search) {
 
                         $userQuery
-                            ->where(
-                                'first_name',
-                                'LIKE',
-                                "%{$search}%"
-                            )
-                            ->orWhere(
-                                'last_name',
-                                'LIKE',
-                                "%{$search}%"
-                            )
-                            ->orWhere(
-                                'email',
-                                'LIKE',
-                                "%{$search}%"
-                            );
+                            ->whereRaw('LOWER(COALESCE(first_name, \'\')) LIKE ?', [$search])
+                            ->orWhereRaw('LOWER(COALESCE(last_name, \'\')) LIKE ?', [$search])
+                            ->orWhereRaw('LOWER(COALESCE(email, \'\')) LIKE ?', [$search]);
                     })
 
                     /*
@@ -179,8 +159,8 @@ class ChatbotLogController extends Controller
                     ->orWhereHas('agency', function ($agencyQuery) use ($search) {
 
                         $agencyQuery
-                            ->where('agency_name', 'LIKE', "%{$search}%")
-                            ->orWhere('agency_abbreviation', 'LIKE', "%{$search}%");
+                            ->whereRaw('LOWER(COALESCE(agency_name, \'\')) LIKE ?', [$search])
+                            ->orWhereRaw('LOWER(COALESCE(agency_abbreviation, \'\')) LIKE ?', [$search]);
                     })
 
                     /*
@@ -188,11 +168,7 @@ class ChatbotLogController extends Controller
                      */
                     ->orWhereHas('faq', function ($faqQuery) use ($search) {
 
-                        $faqQuery->where(
-                            'question',
-                            'LIKE',
-                            "%{$search}%"
-                        );
+                        $faqQuery->whereRaw('LOWER(COALESCE(question, \'\')) LIKE ?', [$search]);
                     })
 
                     /*
@@ -205,9 +181,9 @@ class ChatbotLogController extends Controller
                      */
                     ->orWhereHas('faqVersion', function ($versionQuery) use ($search) {
                         $versionQuery
-                            ->where('question', 'LIKE', "%{$search}%")
-                            ->orWhere('answer', 'LIKE', "%{$search}%")
-                            ->orWhere('keywords', 'LIKE', "%{$search}%");
+                            ->whereRaw('LOWER(COALESCE(question, \'\')) LIKE ?', [$search])
+                            ->orWhereRaw('LOWER(COALESCE(answer, \'\')) LIKE ?', [$search])
+                            ->orWhereRaw('LOWER(COALESCE(keywords, \'\')) LIKE ?', [$search]);
                     });
                 });
             }

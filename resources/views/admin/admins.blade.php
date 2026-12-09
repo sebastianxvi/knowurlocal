@@ -378,45 +378,7 @@
         </div>
 
         <!-- ================= FOOTER ================= -->
-        <div class="footer">
-
-            <span class="result-info">
-                Showing {{ $admins->firstItem() ?? 0 }} 
-                to {{ $admins->lastItem() ?? 0 }} 
-                of {{ $admins->total() }} results
-            </span>
-
-            <div class="pagination-modern">
-
-                @if ($admins->onFirstPage())
-                    <span class="arrow disabled">
-                        <i class="ph-light ph-caret-left"></i>
-                    </span>
-                @else
-                    <a href="{{ $admins->previousPageUrl() }}" class="arrow">
-                        <i class="ph-light ph-caret-left"></i>
-                    </a>
-                @endif
-
-                <span class="page-indicator">
-                    Page {{ $admins->currentPage() }}
-                </span>
-
-                @if ($admins->hasMorePages())
-                    <a href="{{ $admins->nextPageUrl() }}" class="arrow">
-                        <i class="ph-light ph-caret-right"></i>
-                    </a>
-                @else
-                    <span class="arrow disabled">
-                        <i class="ph-light ph-caret-right"></i>
-                    </span>
-                @endif
-
-            </div>
-
-        
-
-    </div>
+        @include('admin.components.table-pagination', ['paginator' => $admins, 'label' => 'administrators'])
 
 </div>
 

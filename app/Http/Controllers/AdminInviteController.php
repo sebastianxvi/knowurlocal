@@ -232,19 +232,36 @@ class AdminInviteController extends Controller
                         )
                         ->orWhereRaw('LOWER(email) LIKE ?', [$searchLike])
                         ->orWhereHas('agency', function ($agencyQuery) use ($searchLike) {
-                            $agencyQuery->whereRaw('LOWER(agency_name) LIKE ?', [$searchLike]);
+                            $agencyQuery->whereRaw('LOWER(agency_name) LIKE ?', [$searchLike])
+                                ->orWhereRaw('LOWER(COALESCE(agency_abbreviation, \'\')) LIKE ?', [$searchLike]);
                         });
                 });
             })
             ->orderBy('agency_id')
             ->orderBy('first_name')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         $pendingInvites = $status === 'pending'
             ? $pendingInvitesQuery->when($request->filled('search'), function ($query) use ($request) {
-                $search = trim((string) $request->query('search'));
-                $query->whereRaw('LOWER(email) LIKE ?', ['%' . mb_strtolower(trim($search)) . '%']);
-            })->latest()->get()
+                $searchLike = '%' . mb_strtolower(trim((string) $request->query('search')), 'UTF-8') . '%';
+                $query->where(function ($matches) use ($searchLike) {
+                    $matches->whereRaw('LOWER(email) LIKE ?', [$searchLike])
+                        ->orWhereHas('agency', function ($agency) use ($searchLike) {
+                            $agency->whereRaw('LOWER(COALESCE(agency_name, \'\')) LIKE ?', [$searchLike])
+                                ->orWhereRaw('LOWER(COALESCE(agency_abbreviation, \'\')) LIKE ?', [$searchLike]);
+                        })
+                        ->orWhereHas('creator', function ($creator) use ($searchLike) {
+                            $creator->whereRaw('LOWER(COALESCE(first_name, \'\')) LIKE ?', [$searchLike])
+                                ->orWhereRaw('LOWER(COALESCE(last_name, \'\')) LIKE ?', [$searchLike])
+                                ->orWhereRaw(
+                                    "LOWER(CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, ''))) LIKE ?",
+                                    [$searchLike]
+                                )
+                                ->orWhereRaw('LOWER(COALESCE(email, \'\')) LIKE ?', [$searchLike]);
+                        });
+                });
+            })->latest()->paginate(10)->withQueryString()
             : collect();
 
         return view('admin.agency-admins', compact(
