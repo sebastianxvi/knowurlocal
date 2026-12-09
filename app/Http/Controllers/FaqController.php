@@ -9,8 +9,10 @@ use App\Models\Agency;
 use App\Models\UserLog;
 use App\Models\UserNotification;
 use App\Events\UserNotificationCreated;
+use App\Events\FaqCatalogUpdated;
 use App\Models\SupportRequest;
 use App\Models\SupportResponseComponent;
+use App\Services\FaqChatbotService;
 use App\Services\FaqTranslationService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
@@ -1271,6 +1273,8 @@ $faq = Faq::create([
     // always attached to a version rather than directly to the mutable FAQ.
     $this->createFaqVersion($faq, auth()->id());
 
+        $this->publishFaqCatalogUpdate('created', $faq);
+
         $this->logAction(
             auth()->user()->role ?? 'admin',
             auth()->id(),
@@ -1299,6 +1303,7 @@ $faq->id
                 $faq, 'created', trim((string) $validated['intervention_reason']), auth()->user()
             );
         }
+
     
 
         // Return to the canonical FAQ index after creation. Redirecting back
@@ -1511,6 +1516,8 @@ $faq->id
             );
         }
 
+        $this->publishFaqCatalogUpdate('updated', $faq->fresh());
+
         // Return to the canonical FAQ management page after a successful
         // resource update. redirect()->back() can point at /admin/faqs/{id}
         // (the PUT endpoint) and cause the browser to follow with an invalid GET.
@@ -1557,6 +1564,7 @@ $faq->id
         $faq->trash_reason = $reason;
         $faq->save();
         $faq->delete();
+        $this->publishFaqCatalogUpdate('deleted', $faq);
 
         /**
          * 🔥 LOGGING
@@ -1609,6 +1617,7 @@ public function restore(Request $request, $id)
      * Restore the FAQ by clearing deleted_at.
      */
     $faq->restore();
+    $this->publishFaqCatalogUpdate('restored', $faq);
 
     /*
      * Record the recovery action.
@@ -2488,6 +2497,30 @@ public function forceDestroy(Request $request, $id)
                     'error' => $exception->getMessage(),
                 ]);
             }
+        }
+    }
+
+    /** Invalidate retrieval data and notify already-open public chatbots. */
+    private function publishFaqCatalogUpdate(string $action, Faq $faq): void
+    {
+        try {
+            FaqChatbotService::forgetCatalogCache();
+        } catch (\Throwable $exception) {
+            Log::warning('Unable to invalidate the chatbot FAQ catalogue cache.', [
+                'faq_id' => (int) $faq->id,
+                'action' => $action,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+
+        try {
+            broadcast(new FaqCatalogUpdated($action));
+        } catch (\Throwable $exception) {
+            Log::warning('Unable to broadcast a chatbot FAQ catalogue update.', [
+                'faq_id' => (int) $faq->id,
+                'action' => $action,
+                'error' => $exception->getMessage(),
+            ]);
         }
     }
 

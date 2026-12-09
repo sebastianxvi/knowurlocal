@@ -31,6 +31,8 @@ class FaqChatbotService
     /** Maximum locally ranked candidates sent to the semantic model per question. */
     private const AI_CANDIDATE_LIMIT = 20;
 
+    private const CATALOG_CACHE_KEY = 'knowurlocal:chatbot:faq-catalog:v4';
+
     /**
      * Short retrieval-catalogue cache. The final answer is always fetched
      * from the live FAQ/version rows, so this cache only avoids rebuilding the
@@ -84,6 +86,13 @@ class FaqChatbotService
         private OpenRouterService $openRouter,
         private GroqService $groq
     ) {
+    }
+
+    /** Clear the compact FAQ catalogue after a successful FAQ mutation. */
+    public static function forgetCatalogCache(): void
+    {
+        Cache::store(config('services.openrouter.cache_store', 'file'))
+            ->forget(self::CATALOG_CACHE_KEY);
     }
 
     /**
@@ -345,7 +354,7 @@ class FaqChatbotService
     private function loadFaqCatalog(): Collection
     {
         return Cache::store(config('services.openrouter.cache_store', 'file'))->remember(
-            'knowurlocal:chatbot:faq-catalog:v4',
+            self::CATALOG_CACHE_KEY,
             now()->addSeconds(self::CATALOG_CACHE_SECONDS),
             function (): Collection {
                 try {

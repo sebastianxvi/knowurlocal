@@ -13,6 +13,13 @@
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="chatbot-feedback-url" content="{{ route('chatbot.feedback.store') }}">
+    <meta name="broadcast-auth-endpoint" content="{{ url('/broadcasting/auth') }}">
+    <meta name="realtime-driver" content="{{ config('broadcasting.default') }}">
+    <meta name="reverb-app-key" content="{{ config('broadcasting.connections.reverb.key') }}">
+    <meta name="reverb-host" content="{{ config('broadcasting.connections.reverb.options.host') }}">
+    <meta name="reverb-port" content="{{ config('broadcasting.connections.reverb.options.port') }}">
+    <meta name="reverb-scheme" content="{{ config('broadcasting.connections.reverb.options.scheme') }}">
+    <meta name="realtime-debug" content="{{ app()->environment('local') ? 'true' : 'false' }}">
     <link rel="stylesheet" href="{{ asset('cssfiles/public_user/typography.css') }}?v=20261104-field-focus-reset&build={{ file_exists(public_path('cssfiles/public_user/typography.css')) ? filemtime(public_path('cssfiles/public_user/typography.css')) : time() }}">
     <link rel="stylesheet" href="{{ asset('cssfiles/components/image-placeholders.css') }}?v={{ file_exists(public_path('cssfiles/components/image-placeholders.css')) ? filemtime(public_path('cssfiles/components/image-placeholders.css')) : time() }}">
 </head>
@@ -66,6 +73,7 @@
         <x-image-placeholder type="image" class="chatbot-image-preview-placeholder" :hidden="true" />
     </div>
 
+    @vite('resources/js/echo.js')
     <script src="{{ asset('jsfiles/public_user/qrcode-core.js') }}?v={{ filemtime(public_path('jsfiles/public_user/qrcode-core.js')) }}"></script>
     <script src="{{ asset('jsfiles/public_user/chatbot.js') }}?v={{ md5_file(public_path('jsfiles/public_user/chatbot.js')) }}"></script>
 </body>

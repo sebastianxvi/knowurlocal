@@ -226,7 +226,11 @@ function allowSafeHTML(str){
 
 // ================= LOAD SUGGESTIONS =================
 
+let suggestionsRequestSequence = 0;
+
 async function loadSuggestions(){
+
+    const requestSequence = ++suggestionsRequestSequence;
 
     try{
 
@@ -237,7 +241,8 @@ async function loadSuggestions(){
 
                 headers: {
                     'Accept': 'application/json'
-                }
+                },
+                cache: 'no-store'
             }
         );
 
@@ -254,21 +259,40 @@ async function loadSuggestions(){
         const data =
             await res.json();
 
+        // If a newer realtime refresh started while this request was in
+        // flight, do not let this older snapshot replace the newer one.
+        if (requestSequence !== suggestionsRequestSequence) return;
+
         renderSuggestions(data);
 
     }catch(err){
 
-        console.error(
-            "Suggestion error:",
-            err
-        );
+        if (requestSequence !== suggestionsRequestSequence) return;
+
+        console.error("Suggestion error:", err);
 
         const section = document.getElementById('chat-suggestion-section');
-        if (section) section.hidden = true;
+        const container = document.getElementById('chat-suggestions');
+        if (section && !container?.querySelector('.suggestion')) section.hidden = true;
 
     }
 
 }
+
+let faqCatalogEcho = null;
+
+function subscribeToFaqCatalogUpdates(){
+    const echo = window.Echo;
+    if (!echo || faqCatalogEcho === echo || typeof echo.channel !== 'function') return;
+
+    faqCatalogEcho = echo;
+    echo.channel('faq-catalog').listen('.faq.catalog.updated', () => {
+        loadSuggestions();
+    });
+}
+
+window.addEventListener('knowurlocal:echo-ready', subscribeToFaqCatalogUpdates);
+subscribeToFaqCatalogUpdates();
 
 
 
@@ -584,6 +608,8 @@ function renderSuggestions(questions) {
         section.hidden = true;
         return;
     }
+
+    section.hidden = false;
 
     const icons = ['ph-file-text', 'ph-buildings', 'ph-clipboard-text'];
 

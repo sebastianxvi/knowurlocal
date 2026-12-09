@@ -304,7 +304,7 @@ class ChatbotController extends Controller
                 'id' => $faq->id,
                 'question' => $faq->question,
             ])->values()
-        );
+        )->header('Cache-Control', 'no-store, private');
     }
 
     /**
