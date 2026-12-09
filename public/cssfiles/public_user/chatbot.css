@@ -2206,14 +2206,25 @@ body {
  * --------------------------------------------------------- */
 
 .chat-faq-image-attachment{
-    width:fit-content;
+    flex:0 1 170px;
+    width:170px;
+    min-width:0;
     max-width:100%;
     margin:0;
 }
 
+.chat-faq-image-gallery{
+    display:flex;
+    flex-flow:row wrap;
+    align-items:flex-start;
+    gap:8px;
+    width:100%;
+    min-width:0;
+}
+
 .chat-faq-image-button{
     display:block;
-    width:auto;
+    width:100%;
     max-width:100%;
     padding:0;
     border:0;
@@ -2226,9 +2237,9 @@ body {
 
 .chat-faq-inline-image{
     display:block;
-    width:auto;
+    width:100%;
+    height:115px;
     max-width:170px;
-    max-height:115px;
     object-fit:contain;
     transition:transform 160ms ease,opacity 160ms ease;
 }
@@ -2449,7 +2460,6 @@ body {
 }
 
 .message.user > .bubble {
-    min-width: min(240px, 100%);
     background: linear-gradient(145deg, #edf2ff 0%, #e8eefb 100%);
     border-color: rgba(82, 114, 201, 0.11);
     border-radius: 17px 17px 5px 17px;
@@ -2616,10 +2626,6 @@ body {
         padding: 13px 16px;
         font-size: 12.5px;
         line-height: 1.65;
-    }
-
-    .message.user > .bubble {
-        min-width: min(210px, 100%);
     }
 
     .message.bot > .bubble {

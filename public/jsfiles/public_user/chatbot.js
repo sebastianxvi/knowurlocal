@@ -299,7 +299,7 @@ subscribeToFaqCatalogUpdates();
 function renderFaqImages(attachments) {
     if (!Array.isArray(attachments)) return '';
 
-    return attachments
+    const images = attachments
         .filter((attachment) => attachment?.type === 'image')
         .map((attachment) => {
             const label = escapeHTML(attachment?.label || 'FAQ image');
@@ -335,6 +335,10 @@ function renderFaqImages(attachments) {
             `;
         })
         .join('');
+
+    return images
+        ? `<div class="chat-faq-image-gallery" role="group" aria-label="FAQ images">${images}</div>`
+        : '';
 }
 
 function renderFaqFilesAndLinks(attachments) {
