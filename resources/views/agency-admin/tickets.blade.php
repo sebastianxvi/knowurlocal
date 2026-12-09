@@ -386,6 +386,35 @@
  .ai-chat-composer textarea{font-size:16px!important;min-height:34px!important}
 }
 
+/* Keep response attachments consistent with the public My Inquiries cards. */
+.ai-response .response-components{display:flex;flex-direction:column;align-items:stretch;gap:12px;width:100%;min-width:0}
+.ai-response .response-message{width:100%;min-width:0;padding:2px 0 4px;border:0;border-radius:0;background:transparent;color:#263653}
+.ai-response .response-message-content{display:flex;flex-direction:column;gap:7px;font-size:inherit;line-height:1.6;overflow-wrap:anywhere}
+.ai-response .response-message-content p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-response .response-attachment-section{display:flex;flex-direction:column;gap:8px;width:100%;min-width:0}
+.ai-response .response-section-heading{display:flex;align-items:center;gap:7px;color:#455675;font-size:10px;font-weight:700}
+.ai-response .response-section-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#eaf0ff;color:#526eb6;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums}
+.ai-response .response-image-gallery{display:flex;flex-flow:row nowrap;align-items:stretch;gap:9px;width:100%;min-width:0;padding:1px 2px 8px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scroll-padding-inline:2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#b8c6e3 transparent}
+.ai-response .response-image-gallery .response-component-image{flex:0 0 clamp(150px,42%,230px);width:clamp(150px,42%,230px);min-width:0;margin:0;scroll-snap-align:start}
+.ai-response .response-image-gallery .response-image-trigger{display:flex;align-items:center;justify-content:center;width:100%;height:150px;max-width:none!important;padding:0;border:1px solid #dce4f2;border-radius:10px;background:#fff;overflow:hidden;cursor:zoom-in}
+.ai-response .response-image-gallery .response-image-trigger img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;background:#f3f6fc}
+.ai-response .response-image-gallery .response-image-trigger img[hidden],.ai-response .response-image-gallery .response-image-trigger .response-image-fallback[hidden]{display:none!important}
+.ai-response .response-image-fallback{display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#8a99b4;background:#f3f6fc;font-size:25px}
+.ai-response .response-attachment-links{display:flex;flex-direction:column;align-items:stretch;gap:7px;width:100%;max-width:100%;min-width:0}
+.ai-response .response-resource-card{display:flex;align-items:center;gap:10px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid #e3e8f2;border-radius:11px;background:rgba(255,255,255,.92);color:#202938;text-align:left;text-decoration:none;overflow-wrap:anywhere;transition:border-color .15s ease,background .15s ease,transform .15s ease}
+.ai-response .response-resource-card:hover{border-color:#5272c9;background:#f8faff;color:#202938;text-decoration:none;transform:translateY(-1px)}
+.ai-response .response-resource-icon{display:flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:#edf2ff;color:#5272c9;font-size:17px}
+.ai-response .response-resource-copy{display:flex;flex:1 1 auto;flex-direction:column;gap:3px;min-width:0}
+.ai-response .response-resource-title{display:block;color:#202938;font-size:11px;font-weight:600;line-height:1.4;overflow-wrap:anywhere;word-break:break-word}
+.ai-response .response-resource-detail{display:block;color:#667085;font-size:9px;line-height:1.35;overflow-wrap:anywhere;word-break:break-word}
+.ai-response .response-resource-action{flex:0 0 auto;margin-left:auto;color:#667085;font-size:14px}
+.ai-response .response-qr-list{display:flex;flex-direction:column;gap:8px;width:100%;min-width:0}
+.ai-response .response-qr-list .ai-response-qr{box-sizing:border-box;align-items:center;width:min(100%,240px);margin:0;padding:12px;border:1px solid #e2e8f3;border-radius:11px;background:#fff;text-align:center}
+.ai-response .response-qr-list .response-qr-code{display:flex;align-items:center;justify-content:center;width:176px;height:176px;max-width:100%;padding:8px;box-sizing:border-box;border:1px solid #e1e7f1;border-radius:11px;background:#fff}
+.ai-response .response-qr-list .response-qr-code svg{display:block;width:100%;height:100%}
+.ai-response .response-qr-list .ai-response-qr>a{font-size:11px}
+@media(max-width:640px){.ai-response .response-image-gallery .response-component-image{flex-basis:clamp(140px,68%,210px);width:clamp(140px,68%,210px)}.ai-response .response-image-gallery .response-image-trigger{height:132px}.ai-response .response-resource-card{gap:8px;padding:8px 9px}.ai-response .response-resource-icon{flex-basis:31px;width:31px;height:31px}}
+
 </style>
 @endpush
 @section('content')
@@ -542,36 +571,73 @@
                     </article>
                     @php($reopenMessageRendered = true)
                 @endif
-                <article class="ai-response" data-live-response-id="{{ (int) $response->id }}"><div class="ai-response-meta">Official response · {{ $response->admin ? trim($response->admin->first_name.' '.$response->admin->last_name) : 'Agency administrator' }} · {{ $response->forwarded_at?->format('M j, Y · g:i A') }}</div><div class="ai-bubble">
-                @if($response->components->where('type', 'image')->isNotEmpty())<div class="ai-image-grid" aria-label="Response images">@foreach($response->components->where('type', 'image') as $component)
-                    @php($imageUrl = route('agency-admin.tickets.response-attachment',['ticketId'=>$selectedTicket->id,'responseId'=>$response->id,'componentId'=>$component->id]))
-                    <div class="ai-component ai-component-image">
-                        @if($component->label)<span class="ai-component-label">{{ $component->label }}</span>@endif
-                        <div class="ai-response-image-wrap"><button type="button" class="ai-response-image-trigger" data-image-url="{{ $imageUrl }}" aria-label="View {{ $component->label ?: 'attached image' }}"><img src="{{ $imageUrl }}" alt="{{ $component->label ?: 'Official response image' }}" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
-                        <x-image-placeholder type="image" :hidden="true" /></button></div>
+                <article class="ai-response" data-live-response-id="{{ (int) $response->id }}">
+                    <div class="ai-response-meta">Official response · {{ $response->admin ? trim($response->admin->first_name.' '.$response->admin->last_name) : 'Agency administrator' }} · {{ $response->forwarded_at?->format('M j, Y · g:i A') }}</div>
+                    <div class="ai-bubble">
+                        <div class="response-components">
+                            @php($responseTexts = $response->components->where('type', 'text')->filter(fn ($component) => trim((string) $component->content) !== ''))
+                            @if($responseTexts->isNotEmpty())
+                                <section class="response-message" aria-label="Agency message">
+                                    <div class="response-message-content">@foreach($responseTexts as $component)<p>{{ $component->content }}</p>@endforeach</div>
+                                </section>
+                            @endif
+                            @php($responseImages = $response->components->where('type', 'image'))
+                            @if($responseImages->isNotEmpty())
+                                <section class="response-attachment-section response-images-section" aria-label="Attached images">
+                                    <div class="response-section-heading"><span>Images</span><span class="response-section-count">{{ $responseImages->count() }}</span></div>
+                                    <div class="response-image-gallery" role="group" aria-label="Response images">
+                                        @foreach($responseImages as $component)
+                                            @php($imageUrl = route('agency-admin.tickets.response-attachment',['ticketId'=>$selectedTicket->id,'responseId'=>$response->id,'componentId'=>$component->id]))
+                                            <div class="response-component response-component-image">
+                                                <button type="button" class="response-image-trigger ai-response-image-trigger" data-image-url="{{ $imageUrl }}" aria-label="View {{ $component->label ?: 'attached image' }}">
+                                                    <img src="{{ $imageUrl }}" alt="{{ $component->label ?: 'Official response image' }}" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
+                                                    <x-image-placeholder type="image" class="response-image-fallback" :hidden="true" />
+                                                </button>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </section>
+                            @endif
+                            @php($responseFiles = $response->components->where('type', 'file'))
+                            @if($responseFiles->isNotEmpty())
+                                <section class="response-attachment-section" aria-label="Attached documents">
+                                    <div class="response-section-heading"><span>Documents</span><span class="response-section-count">{{ $responseFiles->count() }}</span></div>
+                                    <div class="response-attachment-links">
+                                        @foreach($responseFiles as $component)
+                                            <a class="response-resource-card is-file" href="{{ route('agency-admin.tickets.response-attachment',['ticketId'=>$selectedTicket->id,'responseId'=>$response->id,'componentId'=>$component->id]) }}" download aria-label="Download {{ $component->label ?: 'attachment' }}">
+                                                <span class="response-resource-icon"><i class="ph ph-file-arrow-down" aria-hidden="true"></i></span><span class="response-resource-copy"><span class="response-resource-title">{{ $component->label ?: 'Download attachment' }}</span><span class="response-resource-detail">File attachment</span></span><i class="ph ph-download-simple response-resource-action" aria-hidden="true"></i>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                </section>
+                            @endif
+                            @php($responseLinks = $response->components->where('type', 'link')->filter(function ($component) { $scheme = strtolower((string) parse_url((string) $component->content, PHP_URL_SCHEME)); return in_array($scheme, ['http', 'https'], true); }))
+                            @if($responseLinks->isNotEmpty())
+                                <section class="response-attachment-section" aria-label="Related links">
+                                    <div class="response-section-heading"><span>Related links</span><span class="response-section-count">{{ $responseLinks->count() }}</span></div>
+                                    <div class="response-attachment-links">
+                                        @foreach($responseLinks as $component)
+                                            <a class="response-resource-card is-link" href="{{ $component->content }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ $component->label ?: $component->content }}">
+                                                <span class="response-resource-icon"><i class="ph ph-globe" aria-hidden="true"></i></span><span class="response-resource-copy"><span class="response-resource-title">{{ $component->label ?: $component->content }}</span><span class="response-resource-detail">{{ parse_url($component->content, PHP_URL_HOST) ?: $component->content }}</span></span><i class="ph ph-arrow-up-right response-resource-action" aria-hidden="true"></i>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                </section>
+                            @endif
+                            @php($responseQrCodes = $response->components->where('type', 'qr_code')->filter(function ($component) { $scheme = strtolower((string) parse_url((string) $component->content, PHP_URL_SCHEME)); return in_array($scheme, ['http', 'https'], true); }))
+                            @if($responseQrCodes->isNotEmpty())
+                                <section class="response-attachment-section response-qr-section" aria-label="QR codes">
+                                    <div class="response-section-heading"><span>QR codes</span><span class="response-section-count">{{ $responseQrCodes->count() }}</span></div>
+                                    <div class="response-qr-list">
+                                        @foreach($responseQrCodes as $component)
+                                            <div class="response-component response-component-qr ai-response-qr"><div class="ai-component-label">{{ $component->label ?: 'QR code' }}</div><div class="response-qr-code" data-qr-value="{{ $component->content }}" role="img" aria-label="{{ $component->label ?: 'Scannable QR code' }}"></div><a href="{{ $component->content }}" target="_blank" rel="noopener noreferrer">Open destination <i class="ph ph-arrow-up-right" aria-hidden="true"></i></a></div>
+                                        @endforeach
+                                    </div>
+                                </section>
+                            @endif
+                        </div>
                     </div>
-                @endforeach</div>@endif
-                @foreach($response->components->where('type', 'text') as $component)
-                    <div class="ai-component ai-component-text">{!! nl2br(e($component->content)) !!}</div>
-                @endforeach
-                <div class="ai-component-list ai-response-resources" aria-label="Response files and links">
-                    @foreach($response->components->where('type', 'file') as $component)
-                        <a class="ai-response-file is-file" href="{{ route('agency-admin.tickets.response-attachment',['ticketId'=>$selectedTicket->id,'responseId'=>$response->id,'componentId'=>$component->id]) }}" download aria-label="Download {{ $component->label ?: 'attachment' }}"><span class="ai-response-resource-icon"><i class="ph ph-file-arrow-down" aria-hidden="true"></i></span><span class="ai-response-resource-copy"><span class="ai-response-resource-title">{{ $component->label ?: 'Download attachment' }}</span><span class="ai-response-resource-detail">File attachment</span></span><i class="ph ph-download-simple ai-response-resource-action" aria-hidden="true"></i></a>
-                    @endforeach
-                    @foreach($response->components->where('type', 'link') as $component)
-                        @php($linkScheme = strtolower((string) parse_url((string) $component->content, PHP_URL_SCHEME)))
-                        @if(in_array($linkScheme, ['http', 'https'], true))
-                            <a class="ai-response-link is-link" href="{{ $component->content }}" target="_blank" rel="noopener noreferrer"><span class="ai-response-resource-icon"><i class="ph ph-globe" aria-hidden="true"></i></span><span class="ai-response-resource-copy"><span class="ai-response-resource-title">{{ $component->label ?: $component->content }}</span><span class="ai-response-resource-detail">{{ parse_url($component->content, PHP_URL_HOST) ?: $component->content }}</span></span><i class="ph ph-arrow-up-right ai-response-resource-action" aria-hidden="true"></i></a>
-                        @endif
-                    @endforeach
-                </div>
-                @foreach($response->components->where('type', 'qr_code') as $component)
-                    @php($qrScheme = strtolower((string) parse_url((string) $component->content, PHP_URL_SCHEME)))
-                    @if(in_array($qrScheme, ['http', 'https'], true))
-                        <div class="ai-component ai-response-qr"><div class="ai-component-label"><i class="ph ph-qr-code" aria-hidden="true"></i> {{ $component->label ?: 'QR code' }}</div><div class="response-qr-code" data-qr-value="{{ $component->content }}" role="img" aria-label="{{ $component->label ?: 'Scannable QR code' }}"></div><a href="{{ $component->content }}" target="_blank" rel="noopener noreferrer">Open destination <i class="ph ph-arrow-up-right" aria-hidden="true"></i></a></div>
-                    @endif
-                @endforeach
-                </div></article>
+                </article>
                 @if($response->follow_up_reason)
                     <article class="ai-follow-up" data-live-followup-response-id="{{ (int) $response->id }}" aria-label="Citizen follow-up for ticket #{{ $selectedTicket->id }}">
                         <div class="ai-follow-up-bubble">
@@ -697,31 +763,74 @@
    const date=message.responded_at?new Date(message.responded_at):null;
    meta.textContent='Official response · '+(message.admin||'Administrator')+(date&&!Number.isNaN(date.valueOf())?' · '+date.toLocaleString():'');
    article.append(meta);
-   // Match the exact server-rendered structure so live messages inherit
-   // the same Messenger bubble styling and responsive sizing.
    const bubble=document.createElement('div');
    bubble.className='ai-bubble';
-   (Array.isArray(message.components)?message.components:[]).forEach(component=>{
-     if(component.type==='text'){
-       const body=document.createElement('div');body.className='ai-component ai-component-text';body.style.whiteSpace='pre-wrap';body.textContent=component.content||'';bubble.append(body);
-     }else if(component.type==='link'||component.type==='qr_code'){
-       let url;try{url=new URL(component.content)}catch{return}
-       if(!['http:','https:'].includes(url.protocol))return;
-       if(component.type==='link'){
-         const a=document.createElement('a');a.className='ai-response-link is-link';a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=component.label||url.hostname;bubble.append(a);
-       }else{
-         const wrap=document.createElement('div');wrap.className='ai-component ai-response-qr';
-         const label=document.createElement('div');label.className='ai-component-label';label.textContent=component.label||'QR code';
-         const qr=document.createElement('div');qr.className='response-qr-code';qr.dataset.qrValue=url.href;wrap.append(label,qr);bubble.append(wrap);
-       }
-     }else if((component.type==='image'||component.type==='file')&&component.attachment_url){
-       const a=document.createElement('a');a.href=component.attachment_url;a.rel='noopener noreferrer';a.textContent=component.label||(component.type==='image'?'View image':'Download attachment');
-       if(component.type==='file')a.download='';bubble.append(a);
-       if(component.type==='image'){
-         const img=document.createElement('img');img.src=component.attachment_url;img.alt=component.label||'Response image';img.loading='lazy';img.style.maxWidth='100%';bubble.append(img);
-       }
-     }
-   });
+   const components=Array.isArray(message.components)?message.components:[];
+   const componentsContainer=document.createElement('div');componentsContainer.className='response-components';
+   const createSection=(title,count,ariaLabel,extraClass='')=>{
+     const section=document.createElement('section');section.className=`response-attachment-section ${extraClass}`.trim();section.setAttribute('aria-label',ariaLabel);
+     const heading=document.createElement('div');heading.className='response-section-heading';
+     const headingText=document.createElement('span');headingText.textContent=title;
+     const countText=document.createElement('span');countText.className='response-section-count';countText.textContent=String(count);
+     heading.append(headingText,countText);section.append(heading);return section;
+   };
+   const textComponents=components.filter(component=>component?.type==='text'&&String(component.content||'').trim());
+   if(textComponents.length){
+     const section=document.createElement('section');section.className='response-message';section.setAttribute('aria-label','Agency message');
+     const content=document.createElement('div');content.className='response-message-content';
+     textComponents.forEach(component=>{const paragraph=document.createElement('p');paragraph.textContent=String(component.content||'');content.append(paragraph)});
+     section.append(content);componentsContainer.append(section);
+   }
+   const imageComponents=components.filter(component=>component?.type==='image'&&component.attachment_url);
+   if(imageComponents.length){
+     const section=createSection('Images',imageComponents.length,'Attached images','response-images-section');
+     const gallery=document.createElement('div');gallery.className='response-image-gallery';gallery.setAttribute('role','group');gallery.setAttribute('aria-label','Response images');
+     imageComponents.forEach(component=>{
+       const item=document.createElement('div');item.className='response-component response-component-image';
+       const button=document.createElement('button');button.type='button';button.className='response-image-trigger ai-response-image-trigger';button.dataset.imageUrl=component.attachment_url;button.setAttribute('aria-label',`View ${component.label||'attached image'}`);
+       const image=document.createElement('img');image.src=component.attachment_url;image.alt=component.label||'Official response image';image.loading='lazy';
+       const fallback=document.createElement('span');fallback.className='kyl-image-placeholder kyl-image-placeholder--image response-image-fallback';fallback.hidden=true;fallback.setAttribute('aria-hidden','true');
+       const icon=document.createElement('i');icon.className='ph-light ph-image';icon.setAttribute('aria-hidden','true');fallback.append(icon);
+       image.addEventListener('error',()=>{image.hidden=true;fallback.hidden=false});image.addEventListener('load',()=>{image.hidden=false;fallback.hidden=true});
+       button.append(image,fallback);item.append(button);gallery.append(item);
+     });
+     section.append(gallery);componentsContainer.append(section);
+   }
+   const fileComponents=components.filter(component=>component?.type==='file'&&component.attachment_url);
+   if(fileComponents.length){
+     const section=createSection('Documents',fileComponents.length,'Attached documents');const links=document.createElement('div');links.className='response-attachment-links';
+     fileComponents.forEach(component=>{
+       const card=document.createElement('a');card.className='response-resource-card is-file';card.href=component.attachment_url;card.download='';card.setAttribute('aria-label',`Download ${component.label||'attachment'}`);
+       const iconWrap=document.createElement('span');iconWrap.className='response-resource-icon';const icon=document.createElement('i');icon.className='ph-light ph-file-arrow-down';icon.setAttribute('aria-hidden','true');iconWrap.append(icon);
+       const copy=document.createElement('span');copy.className='response-resource-copy';const title=document.createElement('span');title.className='response-resource-title';title.textContent=component.label||'Download attachment';const detail=document.createElement('span');detail.className='response-resource-detail';detail.textContent='File attachment';copy.append(title,detail);
+       const action=document.createElement('i');action.className='ph-light ph-download-simple response-resource-action';action.setAttribute('aria-hidden','true');card.append(iconWrap,copy,action);links.append(card);
+     });
+     section.append(links);componentsContainer.append(section);
+   }
+   const validHttpUrl=value=>{try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)?url:null}catch{return null}};
+   const linkComponents=components.map(component=>({component,url:component?.type==='link'?validHttpUrl(component.content):null})).filter(item=>item.url);
+   if(linkComponents.length){
+     const section=createSection('Related links',linkComponents.length,'Related links');const links=document.createElement('div');links.className='response-attachment-links';
+     linkComponents.forEach(({component,url})=>{
+       const card=document.createElement('a');card.className='response-resource-card is-link';card.href=url.href;card.target='_blank';card.rel='noopener noreferrer';card.setAttribute('aria-label',`Open ${component.label||url.href}`);
+       const iconWrap=document.createElement('span');iconWrap.className='response-resource-icon';const icon=document.createElement('i');icon.className='ph-light ph-globe';icon.setAttribute('aria-hidden','true');iconWrap.append(icon);
+       const copy=document.createElement('span');copy.className='response-resource-copy';const title=document.createElement('span');title.className='response-resource-title';title.textContent=component.label||url.href;const detail=document.createElement('span');detail.className='response-resource-detail';detail.textContent=url.hostname.replace(/^www\./,'');copy.append(title,detail);
+       const action=document.createElement('i');action.className='ph-light ph-arrow-up-right response-resource-action';action.setAttribute('aria-hidden','true');card.append(iconWrap,copy,action);links.append(card);
+     });
+     section.append(links);componentsContainer.append(section);
+   }
+   const qrComponents=components.map(component=>({component,url:component?.type==='qr_code'?validHttpUrl(component.content):null})).filter(item=>item.url);
+   if(qrComponents.length){
+     const section=createSection('QR codes',qrComponents.length,'QR codes','response-qr-section');const list=document.createElement('div');list.className='response-qr-list';
+     qrComponents.forEach(({component,url})=>{
+       const wrap=document.createElement('div');wrap.className='response-component response-component-qr ai-response-qr';
+       const label=document.createElement('div');label.className='ai-component-label';label.textContent=component.label||'QR code';
+       const qr=document.createElement('div');qr.className='response-qr-code';qr.dataset.qrValue=url.href;
+       const destination=document.createElement('a');destination.href=url.href;destination.target='_blank';destination.rel='noopener noreferrer';destination.textContent='Open destination';wrap.append(label,qr,destination);list.append(wrap);
+     });
+     section.append(list);componentsContainer.append(section);
+   }
+   bubble.append(componentsContainer);
    article.append(bubble);
    messages.append(article);
    article.querySelectorAll('.response-qr-code[data-qr-value]').forEach(container=>{
