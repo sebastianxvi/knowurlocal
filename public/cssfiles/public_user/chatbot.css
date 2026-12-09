@@ -1833,6 +1833,10 @@ body {
 
 }
 
+#modal-img[hidden] {
+    display: none !important;
+}
+
 
 #image-modal.active
 #modal-img {

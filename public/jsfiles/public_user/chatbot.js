@@ -1799,6 +1799,11 @@ const modalImg =
         "modal-img"
     );
 
+const modalImageFallback =
+    imageModal?.querySelector(".chatbot-image-preview-placeholder");
+
+let modalImageRequestId = 0;
+
 const imageClose =
     document.getElementById(
         "image-close"
@@ -1831,12 +1836,26 @@ document.addEventListener(
             modalImg
         ){
 
-            modalImg.hidden = false;
-            const modalFallback = imageModal.querySelector(".chatbot-image-preview-placeholder");
-            if (modalFallback) modalFallback.hidden = true;
-            modalImg.src = imageUrl;
+            const requestId = ++modalImageRequestId;
+            const imageLoader = new Image();
+            imageLoader.onload = () => {
+                if (requestId !== modalImageRequestId) return;
+                modalImg.src = imageUrl;
+                modalImg.hidden = false;
+                if (modalImageFallback) modalImageFallback.hidden = true;
+            };
+            imageLoader.onerror = () => {
+                if (requestId !== modalImageRequestId) return;
+                modalImg.hidden = true;
+                if (modalImageFallback) modalImageFallback.hidden = false;
+            };
+
+            modalImg.hidden = true;
+            if (modalImageFallback) modalImageFallback.hidden = true;
+            modalImg.removeAttribute("src");
             imageModal.classList.add("active");
             imageModal.setAttribute("aria-hidden", "false");
+            imageLoader.src = imageUrl;
 
         }
 
@@ -1853,11 +1872,14 @@ if(imageClose){
         "click",
         () => {
 
+            modalImageRequestId += 1;
+            modalImg.hidden = true;
+            modalImg.removeAttribute("src");
+            if (modalImageFallback) modalImageFallback.hidden = true;
             imageModal.classList.remove(
                 "active"
             );
             imageModal.setAttribute("aria-hidden", "true");
-            modalImg.removeAttribute("src");
 
         }
     );
@@ -1878,9 +1900,14 @@ if(imageModal){
                 e.target === imageModal
             ){
 
+                modalImageRequestId += 1;
+                modalImg.hidden = true;
+                modalImg.removeAttribute("src");
+                if (modalImageFallback) modalImageFallback.hidden = true;
                 imageModal.classList.remove(
                     "active"
                 );
+                imageModal.setAttribute("aria-hidden", "true");
 
             }
 

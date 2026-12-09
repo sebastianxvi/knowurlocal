@@ -62,7 +62,7 @@
         <button type="button" id="image-close" aria-label="Close image preview">
             <i class="ph-light ph-x"></i>
         </button>
-        <img id="modal-img" src="" alt="FAQ image preview" onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
+        <img id="modal-img" alt="FAQ image preview">
         <x-image-placeholder type="image" class="chatbot-image-preview-placeholder" :hidden="true" />
     </div>
 
