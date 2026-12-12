@@ -475,6 +475,9 @@
 .ai-response .response-qr-list .response-qr-code svg{display:block;width:100%;height:100%}
 .ai-response .response-qr-list .ai-response-qr>a{font-size:11px}
 @media(max-width:640px){.ai-response .response-image-gallery .response-component-image{flex-basis:clamp(140px,68%,210px);width:clamp(140px,68%,210px)}.ai-response .response-image-gallery .response-image-trigger{height:132px}.ai-response .response-resource-card{gap:8px;padding:8px 9px}.ai-response .response-resource-icon{flex-basis:31px;width:31px;height:31px}}
+/* Give the citizen list a bounded flex height so its own contents can scroll. */
+.ai-sidebar{min-height:0}
+.ai-list{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
 </style>
 @endpush
 @section('content')
