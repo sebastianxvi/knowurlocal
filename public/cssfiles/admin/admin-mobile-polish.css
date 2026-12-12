@@ -405,8 +405,8 @@
     font-size: 12px !important;
     cursor: pointer;
   }
-  #modal-back .contact-primary-checkbox,
-  #modal-back input.contact-primary-checkbox {
+  #modal-back .contact-primary-radio,
+  #modal-back input.contact-primary-radio {
     appearance: none !important;
     -webkit-appearance: none !important;
     display: inline-grid !important;
@@ -492,7 +492,7 @@
    and a viewport-anchored support-request sheet. */
 @media (max-width: 680px) {
   /* Native checkbox was visually erased by appearance:none without a checked mark. */
-  #modal-back input.contact-primary-checkbox {
+  #modal-back input.contact-primary-radio {
     appearance: none !important;
     -webkit-appearance: none !important;
     position: relative !important;
@@ -502,12 +502,12 @@
     box-shadow: none !important;
     transition: border-color .12s ease, background-color .12s ease, box-shadow .12s ease;
   }
-  #modal-back input.contact-primary-checkbox:checked {
+  #modal-back input.contact-primary-radio:checked {
     border-color: #2563eb !important;
     background: #2563eb !important;
     box-shadow: inset 0 0 0 4px #fff !important;
   }
-  #modal-back input.contact-primary-checkbox:focus-visible {
+  #modal-back input.contact-primary-radio:focus-visible {
     outline: 2px solid rgba(37, 99, 235, .35) !important;
     outline-offset: 2px !important;
   }

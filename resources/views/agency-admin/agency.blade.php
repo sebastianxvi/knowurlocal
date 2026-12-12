@@ -22,19 +22,6 @@
         : '#3b82f6';
 @endphp
 <div class="logs-page agency-profile-page" style="--agency-category-color: {{ $agencyCategoryColor }}">
-    @if(session('success'))
-        <div class="alert alert-success agency-profile-alert" role="status">
-            <i class="ph-light ph-check-circle" aria-hidden="true"></i>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-    @if($errors->any())
-        <div role="alert" class="alert alert-danger agency-profile-alert agency-profile-alert-error">
-            <i class="ph-light ph-warning-circle" aria-hidden="true"></i>
-            <div><strong>Please review the following:</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-        </div>
-    @endif
-
     @if(session('agency_intervention_notice'))
         @php($interventionNotice = session('agency_intervention_notice'))
         <div
@@ -262,9 +249,6 @@
 .agency-profile-page .agency-profile-empty-contacts>span{display:grid;place-items:center;width:44px;height:44px;margin-bottom:10px;border-radius:14px;background:#e5faf7;color:#0f8a83;font-size:22px}
 .agency-profile-page .agency-profile-empty-contacts strong{color:#1e293b;font-size:12px}
 .agency-profile-page .agency-profile-empty-contacts p{max-width:360px;margin:6px 0 0;color:#64748b;font-size:11px;line-height:1.6}
-.agency-profile-page .agency-profile-alert{display:flex;align-items:flex-start;gap:9px;margin:0;padding:12px 14px;border-radius:12px}
-.agency-profile-page .agency-profile-alert>i{margin-top:1px;font-size:17px}
-.agency-profile-page .agency-profile-alert-error ul{margin:7px 0 0;padding-left:18px}
 @media(max-width:760px){.agency-profile-page .agency-profile-hero{flex-direction:column;padding:22px;gap:18px}.agency-profile-page .agency-profile-edit-button{align-self:flex-start}.agency-profile-page .agency-profile-section{padding:20px}.agency-profile-page .agency-profile-identity{gap:15px}.agency-profile-page .agency-profile-logo-frame{flex-basis:78px;width:78px;height:78px;border-radius:16px}.agency-profile-page .agency-profile-logo-placeholder{font-size:30px}}
 @media(max-width:560px){.agency-profile-page{gap:13px}.agency-profile-page .agency-profile-hero{padding:18px}.agency-profile-page .agency-profile-identity{align-items:flex-start;flex-direction:column;gap:13px}.agency-profile-page .agency-profile-logo-frame{flex-basis:70px;width:70px;height:70px}.agency-profile-page .agency-profile-heading h2{font-size:22px}.agency-profile-page .agency-profile-section{padding:17px}.agency-profile-page .agency-profile-details{grid-template-columns:minmax(0,1fr);gap:9px}.agency-profile-page .agency-profile-detail-card-wide{grid-column:auto}.agency-profile-page .agency-profile-contact-count{font-size:9px;padding:5px 8px}.agency-profile-page .agency-profile-section-heading{gap:10px}.agency-profile-page .agency-profile-section-icon{flex-basis:38px;width:38px;height:38px}}
 /* Agency profile hero refinement: keep identity content contained and readable at every width. */
@@ -393,6 +377,7 @@ window.agencyProfileRevisionUrl = @json(route('agency-admin.agency.revision'));
 window.agencyProfileData = @json($agencyProfileData);
 window.agencyProfileCurrentRevision = @json((int) $agency->profile_revision);
 window.agencyAdminProfileOpenOnLoad = @json($errors->any());
+window.__FLASH_VALIDATION_ERRORS__ = @json($errors->all());
 
 window.agencyContactTypes = {!! $contactTypes->values()->toJson() !!};
 </script>

@@ -17,18 +17,6 @@
 
 <div class="logs-page">
 
-    {{-- 🔴 DEBUG VALIDATION ERRORS --}}
-    @if ($errors->any())
-        <div style="background:red;color:white;padding:10px;margin-bottom:15px;border-radius:8px;">
-            <strong>Validation Errors:</strong>
-            <ul>
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     {{-- =========================================================
      AGENCY STATUS TABS
      =========================================================
@@ -837,6 +825,8 @@ Additional contact information may be added.
 @push('scripts')
 
 <script>
+    window.__FLASH_VALIDATION_ERRORS__ = @json($errors->all());
+
     /*
      * Contact types are loaded from the database by the controller.
      *
@@ -855,13 +845,5 @@ Additional contact information may be added.
 <script src="{{ asset('jsfiles/admin/trash-reason.js') }}"></script>
 <script src="{{ asset('jsfiles/admin/components/action-menu.js') }}"></script>
 <script src="{{ asset('jsfiles/admin/nga-management.js') }}?v={{ filemtime(public_path('jsfiles/admin/nga-management.js')) }}"></script>
-
-@if(session('success'))
-<script>
-    window.__FLASH_SUCCESS__ = @json(session('success'));
-</script>
-
-
-@endif
 
 @endpush

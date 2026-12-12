@@ -118,33 +118,6 @@
 
 
                     {{-- =================================================
-                         VALIDATION ERRORS
-                    ================================================== --}}
-
-                    @if($errors->any())
-
-                        <div class="message message-error">
-
-                            <i class="ph-light ph-warning-circle"></i>
-
-                            <div>
-
-                                @foreach($errors->all() as $error)
-
-                                    <div>
-                                        {{ $error }}
-                                    </div>
-
-                                @endforeach
-
-                            </div>
-
-                        </div>
-
-                    @endif
-
-
-                    {{-- =================================================
                          RESET PASSWORD FORM
                     ================================================== --}}
 
@@ -297,6 +270,10 @@
 
     {{-- Existing modal system --}}
     @include('components.modal')
+
+    <script>
+        window.__FLASH_VALIDATION_ERRORS__ = @json($errors->all());
+    </script>
 
     {{-- Shared modal JavaScript. --}}
 <script src="{{ asset('jsfiles/components/modal-system.js') }}"></script>

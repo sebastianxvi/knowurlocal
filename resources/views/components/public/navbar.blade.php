@@ -102,6 +102,17 @@
                     aria-label="Service category filters"
                 ></div>
 
+                <div
+                    id="agencyCatalogNotice"
+                    class="agency-catalog-notice"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                    hidden
+                >
+                    <span id="agencyCatalogNoticeCopy" class="agency-catalog-notice-copy"></span>
+                </div>
+
             @endif
 
         </div>

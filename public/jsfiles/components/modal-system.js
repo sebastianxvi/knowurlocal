@@ -386,6 +386,7 @@
     // Centralized flash feedback means every admin route gets the same treatment.
     document.addEventListener('DOMContentLoaded', () => {
         const flashMessages = [
+            ['__FLASH_VALIDATION_ERRORS__', 'Please review the form', 'danger'],
             ['__FLASH_SUCCESS__', 'Success', 'success'],
             ['__FLASH_ERROR__', 'Something needs attention', 'danger'],
             ['__FLASH_WARNING__', 'Please note', 'warning'],
@@ -394,11 +395,17 @@
 
         for (const [key, title, variant] of flashMessages) {
             const message = window[key];
-            if (!message) continue;
+            const isValidationSummary = key === '__FLASH_VALIDATION_ERRORS__';
+            const hasMessage = isValidationSummary
+                ? Array.isArray(message) && message.length > 0
+                : Boolean(message);
+            if (!hasMessage) continue;
             window[key] = null;
             showAlertModal({
                 title,
-                text: String(message),
+                text: isValidationSummary
+                    ? message.map(error => String(error)).join('\n')
+                    : String(message),
                 variant,
                 icon: variant === 'success' ? 'ph-light ph-check-circle' : variant === 'danger' ? 'ph-light ph-warning-circle' : variant === 'warning' ? 'ph-light ph-warning' : 'ph-light ph-info',
                 confirmText: 'OK',

@@ -24,10 +24,12 @@ use App\Events\SupportRequestUpdated;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use App\Services\AuditLogService;
+use App\Events\AgencyCatalogUpdated;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 
 class AgencyAdminController extends Controller
 {
@@ -1252,6 +1254,20 @@ class AgencyAdminController extends Controller
                 newValues: $changedNew,
                 description: 'Updated profile details for ' . $agency->agency_name,
             );
+
+            try {
+                broadcast(new AgencyCatalogUpdated(
+                    agencyId: (int) $agency->id,
+                    agencyName: (string) $agency->agency_name,
+                    action: 'updated',
+                ));
+            } catch (\Throwable $exception) {
+                Log::warning('Agency catalog realtime broadcast failed.', [
+                    'agency_id' => (int) $agency->id,
+                    'action' => 'updated',
+                    'error' => $exception->getMessage(),
+                ]);
+            }
         }
 
         return redirect()->route('agency-admin.agency')->with('success', 'Agency profile updated successfully.');

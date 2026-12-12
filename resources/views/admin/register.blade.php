@@ -236,12 +236,6 @@
 
             <div class="form">
 
-                @if($errors->any())
-                    <div role="alert" style="margin:0 0 16px;padding:12px 14px;border:1px solid #fecaca;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:13px;">
-                        {{ $errors->first() }}
-                    </div>
-                @endif
-
                 <!-- =================================================
                      FORM HEADER
                      ================================================= -->

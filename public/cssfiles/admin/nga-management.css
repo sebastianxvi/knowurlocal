@@ -1792,78 +1792,27 @@ select[readonly]:hover {
 }
 
 
-.contact-primary-checkbox {
-    appearance: none;
-
-    width: 15px;
-
-    height: 15px;
-
+.contact-primary-radio {
+    -webkit-appearance: radio;
+    appearance: auto;
+    width: 17px;
+    height: 17px;
+    min-width: 17px;
     margin: 0;
-
     flex-shrink: 0;
-
-    border: 1px solid #d1d5db;
-
-    border-radius: 4px;
-
-    background: #fff;
-
+    accent-color: #2563eb;
     cursor: pointer;
-
-    position: relative;
-
-    transition:
-        border-color .2s ease,
-        background-color .2s ease,
-        box-shadow .2s ease;
+    transition: box-shadow .2s ease;
 }
 
 
-.contact-primary-checkbox:hover {
-    border-color: #9ca3af;
+.contact-primary-radio:focus-visible {
+    outline: 2px solid rgba(37, 99, 235, .38);
+    outline-offset: 2px;
 }
 
 
-.contact-primary-checkbox:focus-visible {
-    outline: none;
-
-    border-color: #3b82f6;
-
-    box-shadow:
-        0 0 0 3px rgba(59, 130, 246, .08);
-}
-
-
-.contact-primary-checkbox:checked {
-    background: #2563eb;
-
-    border-color: #2563eb;
-}
-
-
-.contact-primary-checkbox:checked::after {
-    content: "";
-
-    position: absolute;
-
-    left: 4px;
-
-    top: 1px;
-
-    width: 4px;
-
-    height: 8px;
-
-    border-right: 1.5px solid #fff;
-
-    border-bottom: 1.5px solid #fff;
-
-    transform: rotate(45deg);
-}
-
-
-.contact-primary-checkbox:disabled {
+.contact-primary-radio:disabled {
     opacity: .5;
 
     cursor: not-allowed;

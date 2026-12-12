@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use App\Events\AgencyCatalogUpdated;
 use App\Events\AgencyProfileUpdated;
 use App\Events\UserNotificationCreated;
 use App\Models\UserNotification;
@@ -982,6 +983,8 @@ public function getAll()
         'Created Agency: ' . $agency->agency_name
     );
 
+    $this->broadcastAgencyCatalogChanged($agency, 'created');
+
 
     return redirect()
         ->back()
@@ -1734,6 +1737,10 @@ public function getAll()
         }
     }
 
+    if (!empty($changedOldValues)) {
+        $this->broadcastAgencyCatalogChanged($agency, 'updated');
+    }
+
 
     // Resolve current recipients after the write; agency-admin assignments
     // may have changed while the administrator was working in the modal.
@@ -1991,6 +1998,8 @@ public function destroy(Request $request, $id)
         'Trashed Agency: ' . $agency->agency_name . ' | Reason: ' . $reason
     );
 
+    $this->broadcastAgencyCatalogChanged($agency, 'removed');
+
 
     return redirect()
         ->back()
@@ -2244,6 +2253,8 @@ public function restore(Request $request, $id)
         'Restored Agency: ' . $agency->agency_name
     );
 
+    $this->broadcastAgencyCatalogChanged($agency, 'restored');
+
 
     return redirect()
         ->back()
@@ -2479,6 +2490,8 @@ public function restore(Request $request, $id)
         $newValues,
         'Permanently deleted Agency: ' . $agency->agency_name
     );
+
+    $this->broadcastAgencyCatalogChanged($agency, 'permanently_deleted');
 
 
     return redirect()
@@ -2784,6 +2797,24 @@ public function restore(Request $request, $id)
             0,
             255
         );
+    }
+
+
+    private function broadcastAgencyCatalogChanged(Agency $agency, string $action): void
+    {
+        try {
+            broadcast(new AgencyCatalogUpdated(
+                agencyId: (int) $agency->id,
+                agencyName: (string) $agency->agency_name,
+                action: $action,
+            ));
+        } catch (\Throwable $exception) {
+            Log::warning('Agency catalog realtime broadcast failed.', [
+                'agency_id' => (int) $agency->id,
+                'action' => $action,
+                'error' => $exception->getMessage(),
+            ]);
+        }
     }
 
 

@@ -2886,6 +2886,55 @@ a.agency-contact-value:focus-visible {
     font-weight: 800;
 }
 
+.agency-catalog-notice {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 24px;
+    min-height: 24px;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid rgba(76, 84, 93, 0.2);
+    border-radius: 8px;
+    background: rgba(76, 84, 93, 0.52);
+    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.1);
+    color: rgba(255, 255, 255, 0.96);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+}
+
+.agency-catalog-notice[hidden] {
+    display: none !important;
+}
+
+.agency-catalog-notice.is-visible {
+    opacity: 1;
+}
+
+.agency-catalog-notice-copy {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: max-content;
+    padding-inline: 8px;
+    color: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.agency-catalog-notice.is-visible .agency-catalog-notice-copy {
+    animation: agencyCatalogTickerTravel 22s linear infinite;
+}
+
+@keyframes agencyCatalogTickerTravel {
+    from { left: 0; transform: translate(-100%, -50%); }
+    to { left: 100%; transform: translate(100%, -50%); }
+}
+
 @keyframes agencyMapSpin {
     to { transform: rotate(360deg); }
 }
@@ -2922,16 +2971,43 @@ a.agency-contact-value:focus-visible {
         padding: 9px 12px;
         font-size: 10px;
     }
+
+    .agency-catalog-notice {
+        height: 22px;
+        min-height: 22px;
+    }
+
+    .agency-catalog-notice-copy {
+        font-size: 10px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .map-legend,
     .map-legend.is-collapsed,
     .agency-map-status,
-    .agency-map-status-spinner {
+    .agency-map-status-spinner,
+    .agency-catalog-notice {
         animation: none !important;
         transition: none !important;
     }
+
+    .agency-catalog-notice-copy {
+        position: static;
+        display: block;
+        width: 100%;
+        overflow: hidden;
+        padding-inline: 8px;
+        animation: none !important;
+        transform: none !important;
+        text-align: center;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+body.agency-details-open .site-header .agency-catalog-notice {
+    display: none !important;
 }
 
 

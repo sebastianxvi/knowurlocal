@@ -349,6 +349,7 @@ const markerAnimationTargets = new WeakMap();
  * after the user closes agency details.
  */
 const allAgencyMarkers = [];
+const agencyMarkersById = new Map();
 
 
     /*
@@ -4281,6 +4282,397 @@ function refreshAgencyLabels() {
     // LOAD AGENCIES
     // =========================================================
 
+    let agencyCatalogRequestSequence = 0;
+    let agencyCatalogHasLoaded = false;
+    let agencyCatalogRealtimeSubscribed = false;
+    const pendingAgencyCatalogChanges = new Map();
+
+    const agencyCatalogNotice = document.getElementById('agencyCatalogNotice');
+    const agencyCatalogNoticeCopy = document.getElementById('agencyCatalogNoticeCopy');
+    let agencyCatalogNoticeHideTimer = null;
+    const agencyCatalogNoticeItems = new Map();
+    const agencyCatalogNoticeDuration = 120_000;
+
+    function hideAgencyCatalogNotice() {
+        if (!agencyCatalogNotice || agencyCatalogNotice.hidden) return;
+
+        agencyCatalogNotice.classList.remove('is-visible');
+        window.clearTimeout(agencyCatalogNoticeHideTimer);
+        agencyCatalogNoticeHideTimer = window.setTimeout(() => {
+            if (agencyCatalogNoticeItems.size > 0) {
+                agencyCatalogNotice.classList.add('is-visible');
+                agencyCatalogNoticeHideTimer = null;
+                return;
+            }
+
+            agencyCatalogNotice.hidden = true;
+            if (agencyCatalogNoticeCopy) agencyCatalogNoticeCopy.textContent = '';
+            agencyCatalogNoticeHideTimer = null;
+        }, 220);
+    }
+
+    function expireAgencyCatalogNoticeItem(id, noticeItem) {
+        if (agencyCatalogNoticeItems.get(id) !== noticeItem) return;
+
+        agencyCatalogNoticeItems.delete(id);
+        renderAgencyCatalogNotice();
+        if (agencyCatalogNoticeItems.size === 0) hideAgencyCatalogNotice();
+    }
+
+    function formatAgencyCatalogNoticeName(agency) {
+        const agencyName = String(agency?.agency_name || '').trim();
+        const abbreviation = String(agency?.agency_abbreviation || '').trim();
+        if (!agencyName) return '';
+
+        return abbreviation && abbreviation.toLowerCase() !== agencyName.toLowerCase()
+            ? `${agencyName} (${abbreviation})`
+            : agencyName;
+    }
+
+    function renderAgencyCatalogNotice() {
+        if (!agencyCatalogNoticeCopy) return;
+
+        const createdNames = [];
+        const restoredNames = [];
+        agencyCatalogNoticeItems.forEach(({ agency, action }) => {
+            const displayName = formatAgencyCatalogNoticeName(agency);
+            if (!displayName) return;
+
+            if (action === 'restored') restoredNames.push(displayName);
+            else createdNames.push(displayName);
+        });
+
+        const messages = [];
+        if (createdNames.length) {
+            messages.push(
+                `New ${createdNames.length === 1 ? 'agency' : 'agencies'} added: ${createdNames.join(', ')}`
+            );
+        }
+        if (restoredNames.length === 1) {
+            messages.push(`${restoredNames[0]} is back on the map`);
+        } else if (restoredNames.length > 1) {
+            messages.push(`Back on the map: ${restoredNames.join(', ')}`);
+        }
+
+        agencyCatalogNoticeCopy.textContent = messages.join('; ');
+    }
+
+    function showAgencyCatalogNotice(agencies) {
+        if (!agencyCatalogNotice || !agencyCatalogNoticeCopy || !Array.isArray(agencies) || agencies.length === 0) return;
+
+        agencies.forEach(({ agency, action }) => {
+            if (!agency?.agency_name) return;
+            const id = String(agency.id ?? agency.agency_name);
+            const previousNoticeItem = agencyCatalogNoticeItems.get(id);
+            if (previousNoticeItem?.timerId) {
+                window.clearTimeout(previousNoticeItem.timerId);
+            }
+
+            const noticeItem = { agency, action, timerId: null };
+            agencyCatalogNoticeItems.set(id, noticeItem);
+            noticeItem.timerId = window.setTimeout(
+                () => expireAgencyCatalogNoticeItem(id, noticeItem),
+                agencyCatalogNoticeDuration
+            );
+        });
+        if (agencyCatalogNoticeItems.size === 0) return;
+
+        window.clearTimeout(agencyCatalogNoticeHideTimer);
+        agencyCatalogNoticeHideTimer = null;
+        agencyCatalogNotice.classList.remove('is-visible');
+        renderAgencyCatalogNotice();
+
+        agencyCatalogNotice.hidden = false;
+        void agencyCatalogNotice.offsetWidth;
+        agencyCatalogNotice.classList.add('is-visible');
+    }
+
+    function createAgencyTooltipContent(agency) {
+        const label = String(
+            agency.agency_abbreviation?.trim() ||
+            agency.agency_name?.trim() ||
+            'Agency'
+        );
+        const content = document.createElement('span');
+        content.textContent = label;
+        return content;
+    }
+
+    function createLiveAgencyMarker(agency) {
+        const databaseLat = Number(agency.lat);
+        const databaseLng = Number(agency.lng);
+
+        if (
+            !Number.isSafeInteger(Number(agency.id)) ||
+            !Number.isFinite(databaseLat) ||
+            !Number.isFinite(databaseLng) ||
+            databaseLat < -90 || databaseLat > 90 ||
+            databaseLng < -180 || databaseLng > 180
+        ) {
+            return null;
+        }
+
+        const categoryColor = getSafeCategoryColor(agency.category?.display_color);
+        const icon = L.divIcon({
+            className: 'category-map-marker',
+            html: `<div class="category-marker-circle" style="--marker-color: ${categoryColor}"></div>`,
+            iconSize: [44, 44],
+            iconAnchor: [22, 22],
+        });
+
+        const marker = L.marker([databaseLat, databaseLng], { icon });
+        marker.databaseLat = databaseLat;
+        marker.databaseLng = databaseLng;
+        marker.normalIcon = icon;
+        marker.agencyData = agency;
+        marker.on('click', event => {
+            if (event.originalEvent) L.DomEvent.stopPropagation(event.originalEvent);
+            focusMarker(marker);
+        });
+        marker.bindTooltip(createAgencyTooltipContent(agency), {
+            permanent: true,
+            direction: 'top',
+            offset: [0, -10],
+            className: 'agency-map-label',
+            interactive: false,
+        });
+
+        agencyMarkersById.set(String(agency.id), marker);
+        allAgencyMarkers.push(marker);
+        return marker;
+    }
+
+    function updateAgencyMapMarker(marker, agency) {
+        const databaseLat = Number(agency.lat);
+        const databaseLng = Number(agency.lng);
+
+        if (
+            !Number.isFinite(databaseLat) ||
+            !Number.isFinite(databaseLng) ||
+            databaseLat < -90 || databaseLat > 90 ||
+            databaseLng < -180 || databaseLng > 180
+        ) {
+            return false;
+        }
+
+        const categoryColor = getSafeCategoryColor(agency.category?.display_color);
+        const icon = L.divIcon({
+            className: 'category-map-marker',
+            html: `<div class="category-marker-circle" style="--marker-color: ${categoryColor}"></div>`,
+            iconSize: [44, 44],
+            iconAnchor: [22, 22],
+        });
+
+        const coordinatesChanged =
+            marker.databaseLat !== databaseLat ||
+            marker.databaseLng !== databaseLng;
+        if (coordinatesChanged && markerClusterGroup.hasLayer(marker)) {
+            markerClusterGroup.removeLayer(marker);
+        }
+
+        marker.databaseLat = databaseLat;
+        marker.databaseLng = databaseLng;
+        marker.agencyData = agency;
+        marker.normalIcon = icon;
+        if (coordinatesChanged) marker.setLatLng([databaseLat, databaseLng]);
+        marker.setIcon(icon);
+        marker.setTooltipContent(createAgencyTooltipContent(agency));
+        return true;
+    }
+
+    function reconcileAgencyCatalog(data, change = null) {
+        const previouslyKnownIds = new Set(agencyMarkersById.keys());
+        const incomingById = new Map(
+            data
+                .filter(agency => agency?.id !== undefined && agency?.id !== null)
+                .map(agency => [String(agency.id), agency])
+        );
+        const eventAgencyId = change?.agency_id !== undefined
+            ? String(change.agency_id)
+            : null;
+        const selectedAgencyIdBeforeRefresh = selectedAgencyId === null
+            ? null
+            : String(selectedAgencyId);
+        const selectedAgencyWasRemoved = selectedAgencyIdBeforeRefresh !== null
+            && !incomingById.has(selectedAgencyIdBeforeRefresh);
+        const selectedAgencyWasUpdated = selectedAgencyIdBeforeRefresh !== null
+            && selectedAgencyIdBeforeRefresh === eventAgencyId
+            && change?.action === 'updated';
+
+        closeSpiderfiedClusterFocus();
+
+        if (selectedAgencyWasRemoved || selectedAgencyWasUpdated) {
+            closeAgencyDetails();
+        }
+
+        for (let index = allAgencyMarkers.length - 1; index >= 0; index -= 1) {
+            const marker = allAgencyMarkers[index];
+            const markerId = String(marker.agencyData?.id ?? '');
+
+            if (!incomingById.has(markerId)) {
+                if (markerClusterGroup.hasLayer(marker)) {
+                    markerClusterGroup.removeLayer(marker);
+                }
+                agencyMarkersById.delete(markerId);
+                allAgencyMarkers.splice(index, 1);
+            }
+        }
+
+        data.forEach(agency => {
+            const id = String(agency?.id ?? '');
+            if (!id) return;
+
+            const existingMarker = agencyMarkersById.get(id);
+            if (existingMarker) {
+                const recordChanged = JSON.stringify(existingMarker.agencyData) !== JSON.stringify(agency);
+                if (recordChanged && !updateAgencyMapMarker(existingMarker, agency)) {
+                    if (markerClusterGroup.hasLayer(existingMarker)) {
+                        markerClusterGroup.removeLayer(existingMarker);
+                    }
+                    agencyMarkersById.delete(id);
+                    const markerIndex = allAgencyMarkers.indexOf(existingMarker);
+                    if (markerIndex >= 0) allAgencyMarkers.splice(markerIndex, 1);
+                }
+                return;
+            }
+
+            createLiveAgencyMarker(agency);
+        });
+
+        agencyRecords = data;
+        Object.keys(markers).forEach(name => delete markers[name]);
+        allAgencyMarkers.forEach(marker => {
+            const agencyName = String(marker.agencyData?.agency_name || '').trim().toLowerCase();
+            if (agencyName) markers[agencyName] = marker;
+        });
+
+        const scopedAgencyRecords = agencyRecords.filter(agency =>
+            activeAgencyType === 'all' || getAgencyTypeName(agency) === activeAgencyType
+        );
+        if (
+            activeCategoryId !== 'all' &&
+            !scopedAgencyRecords.some(agency => String(agency.category?.id) === String(activeCategoryId))
+        ) {
+            activeCategoryId = 'all';
+        }
+
+        buildAgencyTypeFilters(agencyRecords);
+        buildCategoryFilters(agencyRecords);
+        updateActiveCategoryButton();
+
+        if (
+            selectedAgencyId !== null &&
+            !matchesActiveFilters(
+                agencyMarkersById.get(String(selectedAgencyId))?.agencyData
+            )
+        ) {
+            closeAgencyDetails();
+        }
+
+        syncVisibleAgencyMarkers();
+        refreshVisibleMarkerAnimations();
+        agencyCatalogHasLoaded = true;
+        setAgencyMapStatus('hidden');
+
+        const announcedAgencies = [];
+        pendingAgencyCatalogChanges.forEach((action, agencyId) => {
+            if (!incomingById.has(agencyId)) return;
+
+            pendingAgencyCatalogChanges.delete(agencyId);
+            if (previouslyKnownIds.has(agencyId)) return;
+
+            announcedAgencies.push({
+                agency: incomingById.get(agencyId),
+                action,
+            });
+        });
+
+        if (announcedAgencies.length) {
+            showAgencyCatalogNotice(announcedAgencies);
+        }
+
+        if (selectedAgencyWasUpdated && agencyMarkersById.has(selectedAgencyIdBeforeRefresh)) {
+            const refreshedSelectedMarker = agencyMarkersById.get(selectedAgencyIdBeforeRefresh);
+            if (matchesActiveFilters(refreshedSelectedMarker.agencyData)) {
+                focusMarker(refreshedSelectedMarker);
+            }
+        }
+
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput?.value.trim()) handleSearch(false);
+        else clearAgencySearchResults();
+    }
+
+    async function refreshAgencyCatalog(change = null) {
+        if (change?.agency_id !== undefined && change?.agency_id !== null) {
+            const eventAgencyId = String(change.agency_id);
+            if (['created', 'restored'].includes(change.action)) {
+                pendingAgencyCatalogChanges.set(eventAgencyId, change.action);
+            } else if (['removed', 'permanently_deleted'].includes(change.action)) {
+                pendingAgencyCatalogChanges.delete(eventAgencyId);
+            }
+        }
+
+        const requestId = ++agencyCatalogRequestSequence;
+
+        try {
+            const response = await fetch('/api/agencies', {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+                cache: 'no-store',
+            });
+
+            if (!response.ok) {
+                throw new Error(`Agency catalog request failed with status ${response.status}.`);
+            }
+
+            const data = await response.json();
+            if (!Array.isArray(data)) {
+                throw new Error('Agency catalog returned an invalid response.');
+            }
+
+            if (requestId !== agencyCatalogRequestSequence) return;
+            reconcileAgencyCatalog(data, change);
+        } catch (error) {
+            if (requestId !== agencyCatalogRequestSequence) return;
+            console.warn('KNOWURLOCAL: Live agency catalog refresh failed.', error);
+            if (!agencyCatalogHasLoaded) {
+                setAgencyMapStatus('error', 'Agencies couldn’t load. Refresh to try again.');
+            }
+        }
+    }
+
+    function connectAgencyCatalogRealtime() {
+        if (!window.Echo?.channel) return false;
+
+        if (!agencyCatalogRealtimeSubscribed) {
+            try {
+                window.Echo
+                    .channel('agency-catalog')
+                    .listen('.agency.catalog.updated', change => {
+                        if (!change || !Number.isSafeInteger(Number(change.agency_id)) || Number(change.agency_id) <= 0) return;
+                        if (!['created', 'updated', 'removed', 'restored', 'permanently_deleted'].includes(change.action)) return;
+                        refreshAgencyCatalog(change);
+                    });
+                agencyCatalogRealtimeSubscribed = true;
+            } catch (error) {
+                console.warn('KNOWURLOCAL: Unable to subscribe to agency catalog updates.', error);
+                return false;
+            }
+        }
+
+        // The initial page request supplies the first catalog. Refreshing after
+        // an established page connection catches changes missed while offline.
+        if (agencyCatalogHasLoaded) refreshAgencyCatalog();
+        return true;
+    }
+
+    window.addEventListener('knowurlocal:echo-ready', connectAgencyCatalogRealtime);
+    if (window.Echo?.connector?.pusher?.connection?.state === 'connected') {
+        connectAgencyCatalogRealtime();
+    }
+
     /*
      * Give users lightweight feedback while the API request and marker
      * creation are in progress. This status never blocks map interaction.
@@ -4302,10 +4694,12 @@ function refreshAgencyLabels() {
 
     setAgencyMapStatus('loading', 'Finding local agencies…');
 
+    const initialAgencyCatalogRequestId = ++agencyCatalogRequestSequence;
+
     /*
      * Retrieve agency records from Laravel.
      */
-    fetch('/api/agencies')
+    fetch('/api/agencies', { cache: 'no-store' })
 
         .then(
             response => {
@@ -4333,6 +4727,10 @@ function refreshAgencyLabels() {
         .then(
             data => {
 
+                if (initialAgencyCatalogRequestId !== agencyCatalogRequestSequence) {
+                    return;
+                }
+
                 /*
                  * Validate that Laravel returned an array.
                  */
@@ -4350,6 +4748,7 @@ function refreshAgencyLabels() {
                  * The type and category controls are independent filters.
                  */
                 agencyRecords = data;
+                agencyCatalogHasLoaded = true;
 
                 buildAgencyTypeFilters(agencyRecords);
                 buildCategoryFilters(agencyRecords);
@@ -4518,6 +4917,7 @@ marker.databaseLng =
 allAgencyMarkers.push(
     marker
 );
+agencyMarkersById.set(String(agency.id), marker);
 
 
                         // -------------------------------------------------
@@ -4668,6 +5068,10 @@ allAgencyMarkers.push(
 
         .catch(
             error => {
+
+                if (initialAgencyCatalogRequestId !== agencyCatalogRequestSequence) {
+                    return;
+                }
 
                 /*
                  * Keep technical API details in the console

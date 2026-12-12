@@ -344,11 +344,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     /*
-     * Ensure every contact type has at most one
-     * primary contact.
-     *
-     * If a contact type has contacts but none is primary,
-     * the first contact automatically becomes primary.
+     * Keep one primary contact selected for each assigned
+     * contact type, as with a radio group.
      */
     function syncPrimaryContacts() {
 
@@ -376,13 +373,13 @@ document.addEventListener("DOMContentLoaded", function () {
                     ".contact-type-select"
                 );
 
-            const checkbox =
+            const radio =
                 row.querySelector(
-                    ".contact-primary-checkbox"
+                    ".contact-primary-radio"
                 );
 
 
-            if (!typeSelect || !checkbox) {
+            if (!typeSelect || !radio) {
                 return;
             }
 
@@ -395,7 +392,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (!typeId) {
 
-                checkbox.checked = false;
+                radio.checked = false;
 
                 return;
 
@@ -416,7 +413,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 .get(typeId)
                 .push({
                     row,
-                    checkbox
+                    radio
                 });
 
         });
@@ -431,36 +428,18 @@ document.addEventListener("DOMContentLoaded", function () {
                 const primaryContacts =
                     contacts.filter(
                         contact =>
-                            contact.checkbox.checked
+                            contact.radio.checked
                     );
 
 
-                /*
-                 * Only one contact of a particular type
-                 * may be primary.
-                 */
-                if (
-                    primaryContacts.length > 1
-                ) {
-
-                    primaryContacts
-                        .slice(1)
-                        .forEach(
-                            contact => {
-
-                                contact
-                                    .checkbox
-                                    .checked = false;
-
-                            }
-                        );
-
+                if (primaryContacts.length === 0 && contacts[0]) {
+                    contacts[0].radio.checked = true;
+                    return;
                 }
 
-
-                // A primary contact is optional. Do not silently re-check
-                // the first checkbox when an administrator intentionally
-                // unchecks it; this made the control appear unresponsive.
+                primaryContacts.slice(1).forEach(contact => {
+                    contact.radio.checked = false;
+                });
 
             }
         );
@@ -473,7 +452,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // =====================================================
 
     function createContactRow(
-        contact = {}
+        contact = {},
+        rowOptions = {}
     ) {
 
         if (!contactsContainer) {
@@ -557,6 +537,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const autoPrimary =
             contact.is_primary ||
             (
+                rowOptions.autoSelectPrimary !== false &&
                 contact.contact_type_id &&
                 isFirstContactOfType(
                     contact.contact_type_id
@@ -656,10 +637,10 @@ document.addEventListener("DOMContentLoaded", function () {
             <label class="contact-primary">
 
                 <input
-                    type="checkbox"
+                    type="radio"
                     name="contacts[${index}][is_primary]"
                     value="1"
-                    class="contact-primary-checkbox"
+                    class="contact-primary-radio"
                     ${autoPrimary ? "checked" : ""}
                 >
 
@@ -697,9 +678,9 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
 
-        const primaryCheckbox =
+        const primaryRadio =
             row.querySelector(
-                ".contact-primary-checkbox"
+                ".contact-primary-radio"
             );
 
 
@@ -725,8 +706,10 @@ document.addEventListener("DOMContentLoaded", function () {
                      */
                     if (!this.value) {
 
-                        primaryCheckbox.checked =
+                        primaryRadio.checked =
                             false;
+
+                        syncPrimaryContacts();
 
                         return;
 
@@ -744,7 +727,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         )
                     ) {
 
-                        primaryCheckbox.checked =
+                        primaryRadio.checked =
                             true;
 
                     }
@@ -755,13 +738,15 @@ document.addEventListener("DOMContentLoaded", function () {
                          * same type are NOT automatically
                          * primary.
                          *
-                         * However, the checkbox remains
-                         * enabled and can be manually checked.
+                         * However, the radio remains
+                         * enabled and can be selected manually.
                          */
-                        primaryCheckbox.checked =
+                        primaryRadio.checked =
                             false;
 
                     }
+
+                    syncPrimaryContacts();
 
                 }
             );
@@ -770,18 +755,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
         // =================================================
-        // PRIMARY CHECKBOX
+        // PRIMARY RADIO
         // =================================================
 
-        if (primaryCheckbox) {
+        if (primaryRadio) {
 
-            primaryCheckbox.addEventListener(
+            primaryRadio.addEventListener(
                 "change",
                 function () {
 
-                    /*
-                     * Unchecking is allowed temporarily.
-                     */
                     if (!this.checked) {
                         return;
                     }
@@ -832,7 +814,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                                 const otherPrimary =
                                     otherRow.querySelector(
-                                        ".contact-primary-checkbox"
+                                        ".contact-primary-radio"
                                     );
 
 
@@ -1049,6 +1031,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     sort_order:
                         contact.sort_order ?? 0
 
+                }, {
+                    autoSelectPrimary: false
                 });
 
             }
