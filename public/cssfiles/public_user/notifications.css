@@ -852,7 +852,8 @@ body.user-notifications-page .notifications-page-ellipsis {
    or clipped by the viewport edge.
    ========================================================= */
 body.user-notifications-page .notifications-shell {
-    margin-top: calc(48px + var(--kyl-install-banner-height, 0px));
+    /* The banner is already in normal flow; reserve space below the fixed nav without counting it twice. */
+    margin-top: calc(92px + var(--kyl-safe-area-inset-top, env(safe-area-inset-top, 0px)));
     margin-bottom: 28px;
 }
 
