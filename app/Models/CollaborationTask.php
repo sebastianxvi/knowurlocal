@@ -45,6 +45,7 @@ class CollaborationTask extends Model
     public function getTaskTypeLabelAttribute(): string
     {
         return match ($this->task_type) {
+            'task' => 'General task',
             'handoff' => 'Handoff',
             'review' => 'Review',
             'assist' => 'Assist',

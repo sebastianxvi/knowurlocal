@@ -376,7 +376,7 @@
 
                 <article class="dashboard-collaboration-item {{ $isOverdue ? 'is-overdue' : '' }}" id="collaboration-task-{{ $task->id }}" data-collaboration-task data-task-id="{{ $task->id }}">
                     <div class="dashboard-collaboration-item-icon">
-                        <i class="ph-light {{ $task->task_type === 'review' ? 'ph-check-square' : ($task->task_type === 'assist' ? 'ph-handshake' : 'ph-arrow-bend-up-right') }}" aria-hidden="true"></i>
+                        <i class="ph-light {{ $task->task_type === 'task' ? 'ph-list-checks' : ($task->task_type === 'review' ? 'ph-check-square' : ($task->task_type === 'assist' ? 'ph-handshake' : 'ph-arrow-bend-up-right')) }}" aria-hidden="true"></i>
                     </div>
 
                     <div class="dashboard-collaboration-item-copy">
@@ -387,6 +387,7 @@
                                 · {{ $task->target_module_label }}: {{ $task->target_label }}
                             @endif
                         </small>
+                        @include('partials.collaboration-task-details', ['task' => $task])
                     </div>
 
                     <div class="dashboard-collaboration-item-meta">
@@ -460,6 +461,7 @@
                     <label>
                         <span>Work type</span>
                         <select name="task_type" required>
+                            <option value="task">General task</option>
                             <option value="handoff">Handoff</option>
                             <option value="review">Review</option>
                             <option value="assist">Ask for assistance</option>
@@ -518,13 +520,13 @@
                     </div>
                 </div>
 
-                <p class="dashboard-collaboration-guidance" data-collaboration-guidance role="note">Choose work that matches the recipient’s responsibilities and link the relevant record when applicable.</p>
+                <p class="dashboard-collaboration-guidance" data-collaboration-guidance role="note">Assign general work without a record, or link a related record when it helps.</p>
 
                 <label>
-                    <span>Related record <em>required</em></span>
+                    <span>Related record <em>optional</em></span>
                     <div class="dashboard-target-row" data-target-picker>
-                        <select name="target_type" id="collaboration-target-type" required>
-                            <option value="">Choose record type</option>
+                        <select name="target_type" id="collaboration-target-type">
+                            <option value="">No linked record</option>
                             <option value="agency">Agency</option>
                             <option value="faq">FAQ</option>
                             <option value="category">Category</option>

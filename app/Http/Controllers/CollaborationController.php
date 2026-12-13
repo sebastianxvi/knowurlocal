@@ -29,7 +29,7 @@ class CollaborationController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'task_type' => ['required', 'in:handoff,review,assist'],
+            'task_type' => ['required', 'in:task,handoff,review,assist'],
             'assigned_to_id' => ['nullable', 'integer'],
             'assigned_to_ids' => ['nullable', 'array', 'min:1', 'max:250'],
             'assigned_to_ids.*' => ['required', 'integer', 'distinct'],
@@ -264,8 +264,9 @@ class CollaborationController extends Controller
 
     /**
      * Assignment scope is determined by the recipient as well as the actor.
-     * Agency administrators may only receive work tied to records in their
-     * own agency, never global account/category administration.
+     * Agency administrators may request help from the system team. When a
+     * record is linked, agency records must belong to their own agency and
+     * global account/category administration is not available to them.
      */
     private function validateAssignmentScope(User $actor, User $assignee, array $data): void
     {
@@ -279,12 +280,6 @@ class CollaborationController extends Controller
             }
         }
 
-        if (blank($data['target_type'] ?? null) || empty($data['target_id'])) {
-            throw ValidationException::withMessages([
-                'target_id' => 'Link the task to the specific record or module that needs action.',
-            ]);
-        }
-
         if (blank($data['description'] ?? null)) {
             throw ValidationException::withMessages([
                 'description' => 'Provide clear instructions and the expected outcome for this task.',
@@ -292,6 +287,7 @@ class CollaborationController extends Controller
         }
 
         if ($assignee->role === 'agency_admin'
+            && filled($data['target_type'] ?? null)
             && !in_array($data['target_type'], ['agency', 'faq', 'support_request'], true)) {
             throw ValidationException::withMessages([
                 'target_type' => 'Agency Admin tasks must concern an agency profile, FAQ, or support request.',
@@ -403,11 +399,14 @@ class CollaborationController extends Controller
             'new_values' => [
                 'task_id' => $task->id,
                 'title' => $task->title,
+                'description' => $task->description,
                 'task_type' => $task->task_type,
                 'status' => $task->status,
                 'assigned_to_id' => $task->assigned_to_id,
                 'target_type' => $task->target_type,
                 'target_id' => $task->target_id,
+                'target_label_snapshot' => $task->target_label_snapshot,
+                'due_at' => $task->due_at?->toIso8601String(),
             ],
             'description' => $action === 'create_collaboration_task'
                 ? 'Created collaboration task #' . $task->id
@@ -425,6 +424,8 @@ class CollaborationController extends Controller
             'status_label' => $task->status_label,
             'target_module' => $task->target_module_label,
             'target_label' => $task->target_label,
+            'description' => $task->description,
+            'due_at' => $task->due_at?->toIso8601String(),
             'assignee' => trim(($task->assignee?->first_name ?? '') . ' ' . ($task->assignee?->last_name ?? '')) ?: $task->assignee?->email,
         ];
     }

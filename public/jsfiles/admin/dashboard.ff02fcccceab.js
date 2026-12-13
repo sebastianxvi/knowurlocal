@@ -1,7 +1,14 @@
 (() => {
     let dashboardRefreshInFlight = false;
     let dashboardRefreshQueued = false;
+    let dashboardRefreshDeferred = false;
     let dashboardRefreshTimer = null;
+
+    const flushDeferredDashboardRefresh = () => {
+        if (!dashboardRefreshDeferred) return;
+        dashboardRefreshDeferred = false;
+        scheduleDashboardRefresh();
+    };
 
     const initCollaborationDocumentEvents = () => {
         if (window.__knowurlocalCollaborationDocumentEventsReady) return;
@@ -42,6 +49,28 @@
             targetSearch?.setAttribute('aria-expanded', 'false');
             const error = modal.querySelector('#collaboration-form-error');
             if (error) { error.textContent = ''; error.hidden = true; }
+            flushDeferredDashboardRefresh();
+        });
+
+        document.addEventListener('toggle', (event) => {
+            if (event.target?.matches?.('details') && !event.target.open) {
+                flushDeferredDashboardRefresh();
+            }
+        }, true);
+
+        document.addEventListener('focusout', () => {
+            if (!dashboardRefreshDeferred) return;
+            window.setTimeout(() => {
+                const root = document.querySelector('[data-live-dashboard="true"]');
+                const activeElement = document.activeElement;
+                const activeDashboardElement = root?.contains(activeElement)
+                    && activeElement !== root
+                    && !activeElement.closest('[hidden]');
+                const shouldStillDefer = root?.querySelector('.dashboard-collaboration-modal:not([hidden])')
+                    || root?.querySelector('details[open]')
+                    || activeDashboardElement;
+                if (!shouldStillDefer) flushDeferredDashboardRefresh();
+            }, 0);
         });
     };
 
@@ -154,8 +183,8 @@
             if (targetSearch.disabled) targetSearch.value = '';
             const note = form.querySelector('[data-collaboration-guidance]');
             if (note) note.textContent = agencyRecipient
-                ? 'Agency Admin assignments must reference a record in that recipient’s agency and include clear instructions.'
-                : 'Choose work that matches the recipient’s responsibilities and link the relevant record.';
+                ? 'Agency Admin assignments can be general tasks or link records in the recipient agency.'
+                : 'Link a record when it helps, or leave it empty for general work.';
         };
         const selectRecipient = (option) => {
             const id = String(option.dataset.recipientId || '');
@@ -261,13 +290,14 @@
             closeTargetDropdown();
             form.querySelector('[name="title"]')?.focus();
         };
-        const closeModal = () => {
+        const closeModal = (flushPendingRefresh = true) => {
             modal.hidden = true;
             modal.setAttribute('aria-hidden', 'true');
             document.body.classList.remove('dashboard-collaboration-modal-open');
             closeRecipientDropdown();
             closeTargetDropdown();
             setError('');
+            if (flushPendingRefresh) flushDeferredDashboardRefresh();
         };
         openButton.addEventListener('click', (event) => { event.preventDefault(); openModal(); });
         modal.querySelectorAll('[data-close-collaboration-modal]').forEach((element) => {
@@ -315,9 +345,8 @@
             if (!selectedRecipientIds.length) { setError('Search for and select an administrator.'); recipientSearch?.focus(); return; }
             if (!storeUrl) { setError('The collaboration service endpoint is unavailable. Please refresh the page and try again.'); return; }
             if (!csrf) { setError('Your session token is unavailable. Please refresh the page and try again.'); return; }
-            if (!typeSelect?.value) { setError('Choose a related record type.'); return; }
             const bulkAgency = selectedAllAgencyAdmins || (selectedRecipientIds.length > 1 && selectedRecipientRole === 'agency_admin');
-            if (!bulkAgency && !targetId?.value) { setError('Choose a record from the related-record suggestions.'); targetSearch?.focus(); return; }
+            if (!bulkAgency && typeSelect?.value && !targetId?.value) { setError('Choose a record from the suggestions, or select No linked record.'); targetSearch?.focus(); return; }
             submitButton?.setAttribute('disabled', 'disabled');
             const originalText = submitButton?.textContent?.trim() || 'Create task';
             if (submitButton) submitButton.textContent = bulkAgency ? `Creating ${selectedRecipientIds.length} tasks…` : 'Creating…';
@@ -346,7 +375,7 @@
                 if (bulkAgencyFlag) bulkAgencyFlag.value = '0';
                 closeRecipientDropdown();
                 closeTargetDropdown();
-                closeModal();
+                closeModal(false);
                 updateTargetOptions(false);
                 void refreshDashboard(true);
             } catch (error) {
@@ -447,7 +476,11 @@
         const shouldDefer = currentRoot.querySelector('.dashboard-collaboration-modal:not([hidden])')
             || currentRoot.querySelector('details[open]')
             || activeDashboardElement;
-        if (!force && shouldDefer) return;
+        if (!force && shouldDefer) {
+            dashboardRefreshDeferred = true;
+            return;
+        }
+        dashboardRefreshDeferred = false;
 
         dashboardRefreshInFlight = true;
         try {

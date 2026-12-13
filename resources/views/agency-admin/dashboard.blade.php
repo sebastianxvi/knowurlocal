@@ -199,10 +199,11 @@
                     $isOverdue = $task->due_at && $task->due_at->isPast();
                 @endphp
                 <article class="dashboard-collaboration-item {{ $isOverdue ? 'is-overdue' : '' }}" id="collaboration-task-{{ $task->id }}" data-collaboration-task data-task-id="{{ $task->id }}">
-                    <div class="dashboard-collaboration-item-icon"><i class="ph-light {{ $task->task_type === 'review' ? 'ph-check-square' : ($task->task_type === 'assist' ? 'ph-handshake' : 'ph-arrow-bend-up-right') }}" aria-hidden="true"></i></div>
+                    <div class="dashboard-collaboration-item-icon"><i class="ph-light {{ $task->task_type === 'task' ? 'ph-list-checks' : ($task->task_type === 'review' ? 'ph-check-square' : ($task->task_type === 'assist' ? 'ph-handshake' : 'ph-arrow-bend-up-right')) }}" aria-hidden="true"></i></div>
                     <div class="dashboard-collaboration-item-copy">
                         <strong>{{ $task->title }}</strong>
                         <small>{{ $task->task_type_label }} · {{ $creatorName }} → {{ $assigneeName }}@if($task->target_label_snapshot) · {{ $task->target_module_label }}: {{ $task->target_label }}@endif</small>
+                        @include('partials.collaboration-task-details', ['task' => $task])
                     </div>
                     <div class="dashboard-collaboration-item-meta">
                         @if($task->due_at)<span class="dashboard-collaboration-due {{ $isOverdue ? 'is-overdue' : '' }}">{{ $isOverdue ? 'Overdue' : $task->due_at->format('M j') }}</span>@endif
@@ -239,7 +240,7 @@
                 @csrf
                 <input type="hidden" name="bulk_assign_agency_admins" value="0" data-bulk-agency-flag>
                 <div class="dashboard-form-grid">
-                    <label><span>Work type</span><select name="task_type" required><option value="assist">Ask for assistance</option><option value="review">Request a review</option><option value="handoff">Follow-up / handoff</option></select></label>
+                    <label><span>Work type</span><select name="task_type" required><option value="task">General task</option><option value="assist">Ask for assistance</option><option value="review">Request a review</option><option value="handoff">Follow-up / handoff</option></select></label>
                     <div class="dashboard-recipient-field">
                         <label class="dashboard-field-label" for="collaboration-recipient-search">Assign to</label>
                         <div class="dashboard-recipient-picker" data-recipient-picker>
@@ -260,12 +261,12 @@
                         </div>
                     </div>
                 </div>
-                <p class="dashboard-collaboration-guidance" data-collaboration-guidance role="note">Choose work that matches the recipient’s responsibilities and link the relevant record.</p>
+                <p class="dashboard-collaboration-guidance" data-collaboration-guidance role="note">Assign general work without a record, or link an agency, FAQ, or support request when helpful.</p>
                 <label>
-                    <span>Related record <em>required</em></span>
+                    <span>Related record <em>optional</em></span>
                     <div class="dashboard-target-row" data-target-picker>
-                        <select name="target_type" id="collaboration-target-type" required>
-                            <option value="">Choose record type</option><option value="agency">Agency profile</option><option value="faq">FAQ</option><option value="support_request">Support request</option>
+                        <select name="target_type" id="collaboration-target-type">
+                            <option value="">No linked record</option><option value="agency">Agency profile</option><option value="faq">FAQ</option><option value="support_request">Support request</option>
                         </select>
                         <div class="dashboard-target-search-wrap">
                             <input type="search" id="collaboration-target-search" data-target-search placeholder="Choose or search a record" autocomplete="off"

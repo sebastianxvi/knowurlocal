@@ -1156,3 +1156,177 @@
     cursor: pointer;
     margin-left: 4px;
 }
+/* Collaboration task cards: keep the instruction preview readable and expose
+   the complete handoff context without crowding the status control. */
+.dashboard-collaboration-item {
+    align-items: flex-start;
+}
+
+.dashboard-collaboration-item-icon {
+    margin-top: 2px;
+}
+
+.dashboard-collaboration-item-copy {
+    gap: 2px;
+    padding-top: 1px;
+}
+
+.dashboard-collaboration-item-copy strong {
+    display: block;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.dashboard-collaboration-item-copy small {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.dashboard-collaboration-instructions-preview {
+    display: -webkit-box;
+    margin: 4px 0 0;
+    overflow: hidden;
+    color: #56657b;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.dashboard-collaboration-details {
+    margin-top: 3px;
+}
+
+.dashboard-collaboration-details > summary {
+    display: inline-flex;
+    min-height: 28px;
+    align-items: center;
+    gap: 6px;
+    color: #315fb5;
+    font-size: 11px;
+    font-weight: 650;
+    list-style: none;
+    cursor: pointer;
+}
+
+.dashboard-collaboration-details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.dashboard-collaboration-details > summary:focus-visible {
+    border-radius: 4px;
+    outline: 3px solid rgba(66, 107, 195, .22);
+    outline-offset: 2px;
+}
+
+.dashboard-collaboration-details > summary i {
+    font-size: 12px;
+    transition: transform .16s ease;
+}
+
+.dashboard-collaboration-details[open] > summary i {
+    transform: rotate(180deg);
+}
+
+.dashboard-collaboration-details-panel {
+    display: grid;
+    gap: 13px;
+    margin: 5px 0 4px;
+    padding: 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    background: #f8faff;
+}
+
+.dashboard-collaboration-details-instructions h4 {
+    margin: 0 0 5px;
+    color: #263750;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.dashboard-collaboration-details-instructions p {
+    margin: 0;
+    color: #42536d;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-collaboration-details-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    margin: 0;
+}
+
+.dashboard-collaboration-details-meta dt {
+    color: #7b8799;
+    font-size: 10px;
+    font-weight: 650;
+}
+
+.dashboard-collaboration-details-meta dd {
+    margin: 3px 0 0;
+    color: #33445e;
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-collaboration-item-meta {
+    align-self: flex-start;
+    padding-top: 1px;
+}
+
+.dashboard-collaboration-guidance {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #dce6ff;
+    border-radius: 10px;
+    background: #f6f8ff;
+    color: #596b89;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.dashboard-collaboration-form label > span {
+    font-size: 11px;
+}
+
+.dashboard-collaboration-form input,
+.dashboard-collaboration-form select,
+.dashboard-collaboration-form textarea {
+    font-size: 13px;
+}
+
+@media (max-width: 720px) {
+    .dashboard-collaboration-item {
+        flex-wrap: wrap;
+    }
+
+    .dashboard-collaboration-item-copy {
+        flex-basis: calc(100% - 50px);
+    }
+
+    .dashboard-collaboration-item-meta {
+        width: calc(100% - 46px);
+        margin-left: 46px;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 560px) {
+    .dashboard-collaboration-details-panel {
+        padding: 12px;
+    }
+
+    .dashboard-collaboration-details-meta {
+        grid-template-columns: 1fr;
+    }
+}

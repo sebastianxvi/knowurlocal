@@ -41,6 +41,7 @@ class CollaborationTaskUpdated implements ShouldBroadcastNow
                 'task_type' => $this->task->task_type,
                 'status' => $this->task->status,
                 'title' => $this->task->title,
+                'description' => $this->task->description,
                 'target_type' => $this->task->target_type,
                 'target_id' => $this->task->target_id,
                 'target_label_snapshot' => $this->task->target_label_snapshot,
