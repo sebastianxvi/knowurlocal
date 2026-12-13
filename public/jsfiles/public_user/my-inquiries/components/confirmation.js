@@ -305,6 +305,10 @@ function initializeConfirmation() {
             card.dataset.status =
                 data.status || "answered";
 
+            if (typeof data.updated_at === "string" && data.updated_at) {
+                card.dataset.updatedAt = data.updated_at;
+            }
+
             updateStatusLabel(
                 card,
                 card.dataset.status

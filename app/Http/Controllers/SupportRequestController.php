@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Agency;
 use App\Models\SupportRequest;
+use App\Models\SupportRequestResponse;
 use App\Models\UserNotification;
 use App\Models\UserLog;
 use App\Models\User;
@@ -1008,20 +1009,41 @@ public function viewCitizenResponseAttachment(
  * authoritative database state after Reverb reports
  * that something changed.
  */
-public function userInquiry($id)
+public function userInquiry(Request $request, $id)
 {
+    $realtime = $request->boolean('realtime');
+    $responseRelations = [
+        'agency',
+        'latestResponse.components',
+        'responses' => function ($query) use ($realtime) {
+            $query->where('status', '!=', 'draft')->orderBy('id');
+
+            if ($realtime) {
+                // The live renderer only needs follow-up messages from the
+                // history. Attachments and response text are already loaded
+                // once through latestResponse.components.
+                $query->select([
+                    'id',
+                    'support_request_id',
+                    'status',
+                    'responded_at',
+                    'follow_up_reason',
+                    'created_at',
+                    'updated_at',
+                ]);
+            }
+        },
+    ];
+
+    if (!$realtime) {
+        $responseRelations[] = 'responses.components';
+    }
+
     $supportRequest = SupportRequest::withTrashed()
         ->where('id', $id)
         ->where('user_id', auth()->id())
         ->whereNull('user_deleted_at')
-        ->with([
-            'agency',
-            'latestResponse.components',
-            'responses' => function ($query) {
-                $query->where('status', '!=', 'draft')->orderBy('id');
-            },
-            'responses.components',
-        ])
+        ->with($responseRelations)
         ->firstOrFail();
 
     /*
@@ -1050,20 +1072,27 @@ public function userInquiry($id)
         ? Storage::disk('public')->url($supportRequest->answer_image)
         : null;
 
-    $supportRequest->responses->each($attachCitizenUrls);
+    if (!$realtime) {
+        $supportRequest->responses->each($attachCitizenUrls);
+    }
     // The realtime renderer consumes latest_response directly, so it also
     // needs the same authorized attachment URLs as the history collection.
     $attachCitizenUrls($supportRequest->latestResponse);
 
-    return response()->json([
+    $payload = [
         'success' => true,
         'inquiry' => $supportRequest,
-        // Return the same canonical Blade card used by the initial page so
-        // newly-created tickets can enter the live inbox without a reload.
-        'card_html' => view('public_user.my-inquiries.components.inquiry-card', [
+    ];
+
+    if (!$realtime) {
+        // Ticket creation and deep-link flows use the canonical Blade card.
+        // Realtime refreshes update an existing card and need only the JSON.
+        $payload['card_html'] = view('public_user.my-inquiries.components.inquiry-card', [
             'req' => $supportRequest,
-        ])->render(),
-    ]);
+        ])->render();
+    }
+
+    return response()->json($payload);
 }
 
     /**
@@ -1518,111 +1547,90 @@ public function userInquiry($id)
  */
 public function confirmResponse($id)
 {
-    /*
-     * Retrieve only a Support Request belonging to the
-     * currently authenticated citizen.
-     *
-     * The user ID comes from the authenticated session,
-     * never from browser input.
-     */
-    $supportRequest = SupportRequest::query()
-        ->where('id', $id)
-        ->where('user_id', auth()->id())
-        ->firstOrFail();
+    $confirmation = DB::transaction(function () use ($id) {
+        // Serialize concurrent clicks for this ticket. Without the row lock,
+        // overlapping confirmations could update the response and ticket in
+        // different orders and leave the two workflow records inconsistent.
+        $supportRequest = SupportRequest::query()
+            ->where('id', $id)
+            ->where('user_id', auth()->id())
+            ->lockForUpdate()
+            ->firstOrFail();
 
-    // Repeated submissions after a successful confirmation are safe and
-    // should return the completed state instead of a workflow conflict.
-    if ($supportRequest->status === 'answered') {
-        $acceptedResponse = $supportRequest->latestResponse()->first();
-        if ($acceptedResponse?->status === 'accepted') {
-            return response()->json([
-                'success' => true,
-                'status' => 'answered',
-                'message' => 'Your inquiry has already been marked as resolved.',
-            ]);
+        $response = SupportRequestResponse::query()
+            ->where('support_request_id', $supportRequest->id)
+            ->orderByDesc('id')
+            ->lockForUpdate()
+            ->first();
+
+        // Repeated submissions after success remain idempotent.
+        if ($supportRequest->status === 'answered' && $response?->status === 'accepted') {
+            return [
+                'already_confirmed' => true,
+                'support_request' => $supportRequest,
+                'response_id' => (int) $response->id,
+            ];
         }
+
+        abort_unless($supportRequest->status === 'awaiting_confirmation', 409);
+        abort_if(!$response, 404);
+        abort_unless($response->status === 'forwarded', 409);
+
+        $oldData = $this->buildAuditSnapshot($supportRequest, $response);
+        $respondedAt = now();
+
+        $response->update([
+            'status' => 'accepted',
+            'responded_at' => $respondedAt,
+        ]);
+
+        $supportRequest->update([
+            'status' => 'answered',
+            'answered_at' => $respondedAt,
+            'answer_seen_at' => $respondedAt,
+            'citizen_activity_at' => $respondedAt,
+        ]);
+
+        $freshSupportRequest = $supportRequest->fresh();
+        $freshResponse = $response->fresh();
+        $newData = $this->buildAuditSnapshot($freshSupportRequest, $freshResponse);
+
+        app(AuditLogService::class)->record(
+            action: 'confirm_support_response',
+            page: 'user_inquiries',
+            targetType: 'support_request',
+            targetId: (int) $supportRequest->id,
+            supportRequestId: (int) $supportRequest->id,
+            agencyId: $supportRequest->agency_id ? (int) $supportRequest->agency_id : null,
+            oldValues: $oldData,
+            newValues: $newData,
+            description: 'Confirmed response for Support Request #' . $supportRequest->id,
+        );
+
+        return [
+            'already_confirmed' => false,
+            'support_request' => $freshSupportRequest,
+            'response_id' => (int) $response->id,
+        ];
+    });
+
+    $supportRequest = $confirmation['support_request'];
+
+    if (!$confirmation['already_confirmed']) {
+        $this->broadcastSupportRequestUpdated(
+            $supportRequest,
+            'confirmed',
+            $confirmation['response_id']
+        );
     }
-
-    /*
-     * A response can only be confirmed while the ticket
-     * is waiting for citizen confirmation.
-     *
-     * This prevents duplicate or out-of-order confirmations.
-     */
-    abort_unless(
-        $supportRequest->status === 'awaiting_confirmation',
-        409
-    );
-
-    /*
-     * Retrieve the latest official response.
-     *
-     * The response belongs to this ticket because it is
-     * retrieved through the Support Request relationship.
-     */
-    $response = $supportRequest
-        ->latestResponse()
-        ->firstOrFail();
-
-    /*
-     * The response itself must also be in the forwarded state.
-     *
-     * This provides a second workflow check instead of
-     * trusting only the Support Request status.
-     */
-    abort_unless(
-        $response->status === 'forwarded',
-        409
-    );
-
-    /*
-     * Mark this response as accepted by the citizen.
-     *
-     * responded_at records when the citizen completed
-     * the confirmation step.
-     */
-    $oldData = $this->buildAuditSnapshot($supportRequest->fresh(), $response);
-
-    $response->update([
-        'status' => 'accepted',
-        'responded_at' => now(),
-    ]);
-
-    /*
-     * "answered" now means the citizen has confirmed that
-     * the official response resolved the concern.
-     */
-    $supportRequest->update([
-        'status' => 'answered',
-        'answered_at' => now(),
-        'answer_seen_at' => now(),
-        'citizen_activity_at' => now(),
-    ]);
-
-    $newData = $this->buildAuditSnapshot($supportRequest->fresh(), $response->fresh());
-
-    app(AuditLogService::class)->record(
-        action: 'confirm_support_response',
-        page: 'user_inquiries',
-        targetType: 'support_request',
-        targetId: (int) $supportRequest->id,
-        supportRequestId: (int) $supportRequest->id,
-        agencyId: $supportRequest->agency_id ? (int) $supportRequest->agency_id : null,
-        oldValues: $oldData,
-        newValues: $newData,
-        description: 'Confirmed response for Support Request #' . $supportRequest->id,
-    );
-
-    $this->broadcastSupportRequestUpdated(
-        $supportRequest->fresh(),
-        'confirmed',
-        (int) $response->id
-    );
 
     return response()->json([
         'success' => true,
         'status' => 'answered',
-        'message' => 'Your inquiry has been marked as resolved.',
+        'message' => $confirmation['already_confirmed']
+            ? 'Your inquiry has already been marked as resolved.'
+            : 'Your inquiry has been marked as resolved.',
+        'updated_at' => $supportRequest->updated_at?->toISOString(),
     ]);
 }
 

@@ -127,15 +127,40 @@ function findInquiryCard(supportRequestId) {
 async function fetchInquiry(supportRequestId) {
     const id = Number(supportRequestId);
 
-    // Coalesce simultaneous events for the same ticket. Reverb can deliver
-    // both a response event and a status event for one database operation.
-    if (inquiryFetchesInFlight.has(id)) {
-        return inquiryFetchesInFlight.get(id);
+    const existingRequest = inquiryFetchesInFlight.get(id);
+    if (existingRequest) {
+        return existingRequest.promise.then(async inquiry => {
+            // A newer workflow event may arrive while an earlier read is
+            // still loading. Reuse the read for duplicate events, but make
+            // status transitions wait for one fresh follow-up read.
+            if (!existingRequest.refreshRequested) {
+                return inquiry;
+            }
+
+            if (!existingRequest.followUpPromise) {
+                existingRequest.refreshRequested = false;
+                existingRequest.followUpPromise = Promise.resolve().then(() => {
+                    if (inquiryFetchesInFlight.get(id) === existingRequest) {
+                        inquiryFetchesInFlight.delete(id);
+                    }
+
+                    return fetchInquiry(id);
+                });
+            }
+
+            return existingRequest.followUpPromise;
+        });
     }
 
-    const request = (async () => {
+    const requestState = {
+        refreshRequested: false,
+        followUpPromise: null,
+        promise: null,
+    };
+
+    requestState.promise = (async () => {
         const response = await fetch(
-            `/my-inquiries/${encodeURIComponent(id)}`,
+            `/my-inquiries/${encodeURIComponent(id)}?realtime=1`,
             {
                 method: 'GET',
                 headers: {
@@ -159,14 +184,25 @@ async function fetchInquiry(supportRequestId) {
         return data.inquiry;
     })();
 
-    inquiryFetchesInFlight.set(id, request);
+    inquiryFetchesInFlight.set(id, requestState);
     try {
-        return await request;
+        return await requestState.promise;
     } finally {
-        if (inquiryFetchesInFlight.get(id) === request) {
+        if (inquiryFetchesInFlight.get(id) === requestState) {
             inquiryFetchesInFlight.delete(id);
         }
     }
+}
+
+function requestFreshInquiry(supportRequestId) {
+    const id = Number(supportRequestId);
+    const inFlight = inquiryFetchesInFlight.get(id);
+
+    if (inFlight) {
+        inFlight.refreshRequested = true;
+    }
+
+    return fetchInquiry(id);
 }
 
 /**
@@ -237,10 +273,7 @@ async function handleRealtimeResponse(payload) {
          * Fetch fresh server state rather than trusting
          * the broadcast payload.
          */
-        const inquiry =
-            await fetchInquiry(
-                supportRequestId
-            );
+        const inquiry = await requestFreshInquiry(supportRequestId);
 
         /**
          * Make sure the returned inquiry still belongs
@@ -304,8 +337,7 @@ async function handleRealtimeAnswer(payload) {
     }
 
     try {
-        const inquiry =
-            await fetchInquiry(supportRequestId);
+        const inquiry = await requestFreshInquiry(supportRequestId);
 
         if (
             Number(inquiry.id) !==
@@ -374,8 +406,9 @@ async function handleRealtimeStatusUpdate(payload) {
     }
 
     try {
-        const inquiry =
-            await fetchInquiry(supportRequestId);
+        const inquiry = payload.action === 'response_created'
+            ? await fetchInquiry(supportRequestId)
+            : await requestFreshInquiry(supportRequestId);
 
         if (
             Number(inquiry.id) !==
@@ -524,7 +557,7 @@ window.addEventListener(
         }
 
         try {
-            const inquiry = await fetchInquiry(supportRequestId);
+            const inquiry = await requestFreshInquiry(supportRequestId);
 
             if (Number(inquiry.id) !== supportRequestId) {
                 return;
