@@ -857,6 +857,8 @@ Route::prefix('agency-admin')
         // is scoped to the authenticated agency by AgencyAdminController.
         Route::get('/faqs', [\App\Http\Controllers\AgencyAdminController::class, 'faqs'])
             ->name('faqs');
+        Route::post('/faqs/verify-lifecycle-password', [\App\Http\Controllers\AgencyAdminController::class, 'verifyFaqLifecyclePassword'])
+            ->middleware('throttle:8,1')->name('faqs.verify-lifecycle-password');
         Route::post('/faqs', [\App\Http\Controllers\AgencyAdminController::class, 'storeFaq'])
             ->middleware('throttle:30,1')->name('faqs.store');
         Route::put('/faqs/{faq}', [\App\Http\Controllers\AgencyAdminController::class, 'updateFaq'])

@@ -223,6 +223,31 @@ function initializeMessengerInbox() {
         const body = pane.querySelector('.messenger-conversation-body');
         if (!body) return null;
 
+        const followUpForm = Array.from(body.querySelectorAll(
+            '.response-confirmation .follow-up-form:not([hidden])'
+        )).find(form => form.getClientRects().length > 0
+            && form.closest('.response-confirmation')?.getAttribute('aria-busy') !== 'true');
+        let followUpFormState = null;
+        if (followUpForm) {
+            const textarea = followUpForm.querySelector('textarea[name="reason"]');
+            const confirmation = followUpForm.closest('.response-confirmation');
+            const ticket = followUpForm.closest('.messenger-ticket-thread');
+            const response = confirmation?.previousElementSibling?.matches('.official-response[data-response-id]')
+                ? confirmation.previousElementSibling
+                : null;
+
+            if (textarea && ticket) {
+                followUpFormState = {
+                    ticketId: ticket.dataset.ticketId,
+                    responseId: response?.dataset.responseId || null,
+                    value: textarea.value,
+                    focused: textarea === document.activeElement,
+                    selectionStart: textarea.selectionStart,
+                    selectionEnd: textarea.selectionEnd,
+                };
+            }
+        }
+
         const bodyRect = body.getBoundingClientRect();
         const anchor = Array.from(body.querySelectorAll(
             '.messenger-ticket-bubble, .official-response[data-response-id], .citizen-follow-up[data-follow-up-response-id], .response-confirmation, .inquiry-pending-message'
@@ -232,7 +257,7 @@ function initializeMessengerInbox() {
             return rect.bottom > bodyRect.top && rect.top < bodyRect.bottom;
         });
 
-        if (!anchor) return { scrollTop: body.scrollTop };
+        if (!anchor) return { scrollTop: body.scrollTop, followUpFormState };
 
         const ticketId = anchor.closest('.messenger-ticket-thread')?.dataset.ticketId || null;
         let anchorType = 'ticket';
@@ -252,11 +277,45 @@ function initializeMessengerInbox() {
 
         return {
             scrollTop: body.scrollTop,
+            followUpFormState,
             ticketId,
             anchorType,
             anchorId,
             anchorOffset: anchor.getBoundingClientRect().top - bodyRect.top,
         };
+    }
+
+    function restoreFollowUpForm(body, formState) {
+        if (!body || !formState?.ticketId) return;
+
+        const ticket = Array.from(body.querySelectorAll('.messenger-ticket-thread'))
+            .find(element => element.dataset.ticketId === formState.ticketId);
+        if (!ticket) return;
+
+        const confirmations = Array.from(ticket.querySelectorAll('.response-confirmation'));
+        const confirmation = confirmations.find(section => {
+            const response = section.previousElementSibling;
+            return formState.responseId
+                && response?.matches('.official-response[data-response-id]')
+                && response.dataset.responseId === formState.responseId;
+        }) || confirmations[confirmations.length - 1];
+        if (!confirmation) return;
+
+        const form = confirmation.querySelector('.follow-up-form');
+        const actions = confirmation.querySelector('.confirmation-actions');
+        const textarea = form?.querySelector('textarea[name="reason"]');
+        if (!form || !textarea) return;
+
+        if (actions) actions.hidden = true;
+        form.hidden = false;
+        textarea.value = formState.value;
+
+        if (formState.focused) {
+            textarea.focus({ preventScroll: true });
+            if (Number.isFinite(formState.selectionStart) && Number.isFinite(formState.selectionEnd)) {
+                textarea.setSelectionRange(formState.selectionStart, formState.selectionEnd);
+            }
+        }
     }
 
     function restoreConversationPosition(body, position) {
@@ -747,6 +806,7 @@ function initializeMessengerInbox() {
         pane.hidden = false;
         if (welcome) welcome.hidden = true;
         if (window.matchMedia('(max-width: 760px)').matches) layout.classList.add('messenger-mobile-conversation');
+        restoreFollowUpForm(body, conversationPosition?.followUpFormState);
         restoreConversationPosition(body, conversationPosition);
         if (updateHistory) {
             const newest = latestActivity(group);

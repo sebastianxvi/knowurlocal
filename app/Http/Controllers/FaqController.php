@@ -888,7 +888,7 @@ private function lifecyclePasswordIsValid(Request $request): bool
     $admin = $request->user();
 
     return $admin
-        && in_array((string) $admin->role, ['admin', 'superadmin'], true)
+        && in_array((string) $admin->role, ['admin', 'superadmin', 'agency_admin'], true)
         && $request->filled('current_password')
         && Hash::check(
             (string) $request->input('current_password'),
@@ -1533,7 +1533,14 @@ $faq->id
      */
     public function destroy(Request $request, $id)
     {
-        abort_unless(in_array((string) $request->user()?->role, ['admin', 'superadmin'], true), 403);
+        $actor = $request->user();
+        $isAgencyAdmin = $actor
+            && $actor->role === 'agency_admin'
+            && $actor->agency_id;
+        abort_unless(
+            $isAgencyAdmin || in_array((string) $actor?->role, ['admin', 'superadmin'], true),
+            403
+        );
 
         if (!$this->lifecyclePasswordIsValid($request)) {
             return back()->with('error', 'Administrator password is incorrect. No changes were made.');
@@ -1544,7 +1551,11 @@ $faq->id
         ]);
 
         $reason = trim($request->input('reason'));
-        $faq = Faq::findOrFail($id);
+        $faqQuery = Faq::query();
+        if ($isAgencyAdmin) {
+            $faqQuery->where('agency_id', $actor->agency_id);
+        }
+        $faq = $faqQuery->findOrFail($id);
 
         /**
          * 🔥 CAPTURE OLD DATA

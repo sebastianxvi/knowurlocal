@@ -801,11 +801,15 @@ window.SUPPORT_FAQ_PREPARE_URL =
             )
             : null
     );
+
+    window.FAQ_INTERVENTION_VERIFY_URL =
+        @json(route('agency-admin.faqs.verify-lifecycle-password'));
 </script>
 
 <script src="{{ asset('jsfiles/admin/faq-response-builder.js') }}?v={{ filemtime(public_path('jsfiles/admin/faq-response-builder.js')) }}"></script>
 <script src="{{ asset('jsfiles/admin/trash-reason.js') }}"></script>
 <script src="{{ asset('jsfiles/admin/components/action-menu.js') }}"></script>
+<script src="{{ asset('jsfiles/admin/admin-password-confirmation.js') }}?v={{ filemtime(public_path('jsfiles/admin/admin-password-confirmation.js')) }}"></script>
 <script src="{{ asset('jsfiles/admin/faqs.js') }}?v={{ filemtime(public_path('jsfiles/admin/faqs.js')) }}"></script>
 <script src="{{ asset('jsfiles/admin/faq-feedback-modal.js') }}?v={{ filemtime(public_path('jsfiles/admin/faq-feedback-modal.js')) }}"></script>
 

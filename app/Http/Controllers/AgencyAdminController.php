@@ -23,6 +23,7 @@ use App\Events\SupportRequestResponseCreated;
 use App\Events\SupportRequestUpdated;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use App\Services\AuditLogService;
 use App\Events\AgencyCatalogUpdated;
 use Illuminate\Http\Request;
@@ -946,6 +947,24 @@ class AgencyAdminController extends Controller
         $request->merge(['agency_id' => $agency->id]);
 
         return $faqController->update($request, $faq);
+    }
+
+    /** Verify an agency admin's password before a FAQ lifecycle action. */
+    public function verifyFaqLifecyclePassword(Request $request)
+    {
+        $this->agency();
+
+        $validated = $request->validate([
+            'password' => ['required', 'string', 'max:255'],
+        ]);
+
+        if (!Hash::check((string) $validated['password'], (string) $request->user()->password)) {
+            return response()->json([
+                'message' => 'The administrator password is incorrect.',
+            ], 422);
+        }
+
+        return response()->json(['verified' => true]);
     }
 
     /** Soft-delete only a FAQ owned by this authenticated agency. */
