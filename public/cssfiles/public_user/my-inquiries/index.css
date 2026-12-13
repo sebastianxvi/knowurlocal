@@ -6166,12 +6166,6 @@ body {
     pointer-events: none;
 }
 
-.confirmation-btn.is-loading {
-    gap: 7px;
-    padding-inline: 13px;
-    white-space: nowrap;
-}
-
 .confirmation-spinner {
     flex: 0 0 auto;
     font-size: 14px;
@@ -6403,17 +6397,6 @@ body {
     font-size: 13px;
 }
 
-.confirmation-btn.is-loading {
-    flex: 0 0 36px;
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    min-height: 36px;
-    padding: 0;
-    gap: 0;
-    border-radius: 10px;
-}
-
 .confirmation-spinner {
     display: inline-block;
     font-size: 16px;
@@ -6542,12 +6525,6 @@ body {
         font-size: 10px;
         line-height: 1.25;
         white-space: normal;
-    }
-
-    .follow-up-form-actions .confirmation-btn.is-loading {
-        justify-self: end;
-        width: 36px;
-        min-width: 36px;
     }
 
     .messenger-composer-send .messenger-send-spinner {
@@ -6700,27 +6677,25 @@ body {
 }
 
 
-/* Follow-up submission: preserve the button's original dimensions while
-   centering the spinner over its temporarily hidden label/icon. */
-.follow-up-form-actions .confirmation-btn.is-loading {
+/* Keep every confirmation button at its normal size while loading. The
+   spinner overlays the hidden label and icon instead of taking up layout. */
+.confirmation-btn.is-loading {
     position: relative !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    overflow: hidden !important;
-    white-space: nowrap !important;
     opacity: 1 !important;
     color: transparent !important;
     text-shadow: none !important;
 }
 
-.follow-up-form-actions .confirmation-btn.is-loading::before,
-.follow-up-form-actions .confirmation-btn.is-loading::after {
+.confirmation-btn.is-loading::before,
+.confirmation-btn.is-loading::after {
     content: none !important;
     display: none !important;
 }
 
-.follow-up-form-actions .confirmation-btn.is-loading > .confirmation-spinner {
+.confirmation-btn.is-loading > .confirmation-spinner {
     position: absolute !important;
     top: 50% !important;
     left: 50% !important;
@@ -6731,12 +6706,23 @@ body {
     min-width: 17px !important;
     min-height: 17px !important;
     margin: -8.5px 0 0 -8.5px !important;
-    border: 2px solid rgba(255,255,255,.96) !important;
     border-right-color: transparent !important;
     border-radius: 50% !important;
     color: transparent !important;
     animation: my-inquiries-spinner-rotate 800ms linear infinite !important;
     pointer-events: none !important;
+}
+
+.confirmation-btn-primary.is-loading > .confirmation-spinner {
+    border: 2px solid rgba(255, 255, 255, .45) !important;
+    border-top-color: #fff !important;
+    border-right-color: #fff !important;
+}
+
+.confirmation-btn-secondary.is-loading > .confirmation-spinner {
+    border: 2px solid rgba(40, 100, 240, .2) !important;
+    border-top-color: #2864f0 !important;
+    border-right-color: #2864f0 !important;
 }
 
 
