@@ -381,23 +381,11 @@
 
                     <div class="dashboard-collaboration-item-copy">
                         <strong>{{ $task->title }}</strong>
-                        <small>
-                            {{ $task->task_type_label }} · {{ $creatorName }} → {{ $assigneeName }}
-                            @if($task->target_label_snapshot)
-                                · {{ $task->target_module_label }}: {{ $task->target_label }}
-                            @endif
-                        </small>
+                        <small>{{ $task->task_type_label }} &middot; {{ $creatorName }} &rarr; {{ $assigneeName }}</small>
                         @include('partials.collaboration-task-details', ['task' => $task])
                     </div>
 
                     <div class="dashboard-collaboration-item-meta">
-                        @if($task->due_at)
-                            <span class="dashboard-collaboration-due {{ $isOverdue ? 'is-overdue' : '' }}">
-                                <i class="ph-light ph-calendar-blank" aria-hidden="true"></i>
-                                {{ $isOverdue ? 'Overdue' : $task->due_at->format('M j') }}
-                            </span>
-                        @endif
-
                         <select
                             class="dashboard-collaboration-status"
                             data-collaboration-status

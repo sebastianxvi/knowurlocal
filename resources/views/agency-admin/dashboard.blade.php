@@ -199,14 +199,15 @@
                     $isOverdue = $task->due_at && $task->due_at->isPast();
                 @endphp
                 <article class="dashboard-collaboration-item {{ $isOverdue ? 'is-overdue' : '' }}" id="collaboration-task-{{ $task->id }}" data-collaboration-task data-task-id="{{ $task->id }}">
-                    <div class="dashboard-collaboration-item-icon"><i class="ph-light {{ $task->task_type === 'task' ? 'ph-list-checks' : ($task->task_type === 'review' ? 'ph-check-square' : ($task->task_type === 'assist' ? 'ph-handshake' : 'ph-arrow-bend-up-right')) }}" aria-hidden="true"></i></div>
+                    <div class="dashboard-collaboration-item-icon">
+                        <i class="ph-light {{ $task->task_type === 'task' ? 'ph-list-checks' : ($task->task_type === 'review' ? 'ph-check-square' : ($task->task_type === 'assist' ? 'ph-handshake' : 'ph-arrow-bend-up-right')) }}" aria-hidden="true"></i>
+                    </div>
                     <div class="dashboard-collaboration-item-copy">
                         <strong>{{ $task->title }}</strong>
-                        <small>{{ $task->task_type_label }} · {{ $creatorName }} → {{ $assigneeName }}@if($task->target_label_snapshot) · {{ $task->target_module_label }}: {{ $task->target_label }}@endif</small>
+                        <small>{{ $task->task_type_label }} &middot; {{ $creatorName }} &rarr; {{ $assigneeName }}</small>
                         @include('partials.collaboration-task-details', ['task' => $task])
                     </div>
                     <div class="dashboard-collaboration-item-meta">
-                        @if($task->due_at)<span class="dashboard-collaboration-due {{ $isOverdue ? 'is-overdue' : '' }}">{{ $isOverdue ? 'Overdue' : $task->due_at->format('M j') }}</span>@endif
                         <select class="dashboard-collaboration-status" data-collaboration-status data-task-id="{{ $task->id }}" aria-label="Update collaboration task status" {{ $isAssignedToMe || $task->created_by_id === auth()->id() ? '' : 'disabled' }}>
                             @if($isAssignedToMe)
                                 @if($task->created_by_id === auth()->id())<option value="cancelled" {{ $task->status === 'cancelled' ? 'selected' : '' }}>Cancel task</option>@endif

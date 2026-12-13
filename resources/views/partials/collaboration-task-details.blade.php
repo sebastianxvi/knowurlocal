@@ -2,12 +2,6 @@
     $taskInstructions = trim((string) $task->description);
 @endphp
 
-@if ($taskInstructions !== '')
-    <p class="dashboard-collaboration-instructions-preview">
-        {{ \Illuminate\Support\Str::limit($taskInstructions, 180) }}
-    </p>
-@endif
-
 <details class="dashboard-collaboration-details" data-task-details>
     <summary>
         <span>View task details</span>

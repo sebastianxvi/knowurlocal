@@ -1156,49 +1156,47 @@
     cursor: pointer;
     margin-left: 4px;
 }
-/* Collaboration task cards: keep the instruction preview readable and expose
-   the complete handoff context without crowding the status control. */
+/* Keep task rows aligned the same way in both admin workspaces. */
 .dashboard-collaboration-item {
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 11px;
+    row-gap: 8px;
 }
 
 .dashboard-collaboration-item-icon {
-    margin-top: 2px;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    margin: 0;
 }
 
 .dashboard-collaboration-item-copy {
-    gap: 2px;
-    padding-top: 1px;
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex: initial;
+    flex-direction: column;
+    gap: 0;
+    padding-top: 0;
 }
 
 .dashboard-collaboration-item-copy strong {
     display: block;
-    overflow: visible;
     overflow-wrap: anywhere;
     white-space: normal;
 }
 
 .dashboard-collaboration-item-copy small {
-    overflow: visible;
     overflow-wrap: anywhere;
     white-space: normal;
 }
 
-.dashboard-collaboration-instructions-preview {
-    display: -webkit-box;
-    margin: 4px 0 0;
-    overflow: hidden;
-    color: #56657b;
-    font-size: 12px;
-    line-height: 1.5;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-}
-
 .dashboard-collaboration-details {
-    margin-top: 3px;
+    margin-top: 2px;
 }
 
 .dashboard-collaboration-details > summary {
@@ -1280,6 +1278,8 @@
 }
 
 .dashboard-collaboration-item-meta {
+    grid-column: 3;
+    grid-row: 1;
     align-self: flex-start;
     padding-top: 1px;
 }
@@ -1307,16 +1307,20 @@
 
 @media (max-width: 720px) {
     .dashboard-collaboration-item {
-        flex-wrap: wrap;
+        grid-template-columns: 34px minmax(0, 1fr);
     }
 
     .dashboard-collaboration-item-copy {
-        flex-basis: calc(100% - 50px);
+        grid-column: 2;
+        grid-row: 1;
     }
 
     .dashboard-collaboration-item-meta {
-        width: calc(100% - 46px);
-        margin-left: 46px;
+        grid-column: 2;
+        grid-row: 2;
+        width: auto;
+        margin: 0;
+        padding: 0;
         justify-content: flex-start;
     }
 }
