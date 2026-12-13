@@ -66,6 +66,7 @@
     data-agency-name="{{ optional($req->agency)->agency_name ?? '' }}"
     data-status="{{ $displayStatus }}"
     data-answer-seen="{{ $req->answer_seen_at ? '1' : '0' }}"
+    data-updated-at="{{ $req->updated_at?->toISOString() }}"
 >
     <button
         type="button"

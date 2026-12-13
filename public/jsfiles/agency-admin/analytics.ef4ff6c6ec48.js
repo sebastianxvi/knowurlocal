@@ -36,6 +36,7 @@
     let evaluationTrend = JSON.parse(root.dataset.analyticsInitialEvaluationTrend || '[]');
     let loading = false;
     let refreshQueued = false;
+    let realtimeSubscribed = false;
 
     const setPeriodControls = () => {
         root.querySelectorAll('[data-analytics-period]').forEach(button => {
@@ -165,6 +166,50 @@
             svg.append(label);
         });
         host.append(svg);
+    };
+
+    const renderStatusCounts = counts => {
+        const values = counts || {};
+        const total = Number(metrics.total || 0);
+        root.querySelectorAll('[data-agency-status-row]').forEach(row => {
+            const key = row.dataset.agencyStatusRow;
+            const amount = Number(values[key] || 0);
+            const percentage = total > 0 ? Math.round((amount / total) * 100) : 0;
+            const countNode = row.querySelector('[data-agency-status-count]');
+            const fillNode = row.querySelector('[data-agency-status-fill]');
+            const percentageNode = row.querySelector('[data-agency-status-percent]');
+            if (countNode) countNode.textContent = numberFormat.format(amount);
+            if (fillNode) fillNode.style.width = `${total > 0 ? Math.min(100, (amount / total) * 100) : 0}%`;
+            if (percentageNode) percentageNode.textContent = `${percentage}%`;
+        });
+    };
+
+    const renderFaqOpportunities = items => {
+        const host = root.querySelector('[data-faq-opportunities]');
+        if (!host) return;
+        host.replaceChildren();
+        if (!Array.isArray(items) || items.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'analytics-empty';
+            empty.textContent = 'No repeated question patterns yet.';
+            host.append(empty);
+            return;
+        }
+        items.forEach(item => {
+            const opportunity = document.createElement('div');
+            opportunity.className = 'agency-faq-opportunity';
+            const copy = document.createElement('div');
+            const question = document.createElement('strong');
+            question.textContent = String(item.question || 'Question pattern');
+            const count = Number(item.count || 0);
+            const note = document.createElement('small');
+            note.textContent = `${numberFormat.format(count)} related requests`;
+            const badge = document.createElement('span');
+            badge.textContent = count >= 3 ? 'High repeat' : 'Review';
+            copy.append(question, note);
+            opportunity.append(copy, badge);
+            host.append(opportunity);
+        });
     };
 
     const trendGrain = selectedPeriod => selectedPeriod === 'all' || selectedPeriod === '365d' ? 'month' : selectedPeriod === '90d' ? 'week' : 'day';
@@ -354,13 +399,13 @@
         const hint = root.querySelector('[data-trend-hint]'); if (hint) hint.textContent = `Hover or focus a bar to compare ${grain} totals`;
     };
 
-    const loadPeriod = async () => {
+    const loadPeriod = async (background = false) => {
         if (!endpoint) return;
         if (loading) { refreshQueued = true; return; }
         loading = true;
         const requestedPeriod = period;
         const requestedMonth = month;
-        root.classList.add('is-loading');
+        if (!background) root.classList.add('is-loading');
         try {
             const url = new URL(endpoint, window.location.origin);
             url.searchParams.set('period', requestedPeriod);
@@ -379,6 +424,12 @@
             metrics = payload.metrics || {};
             evaluationRatings = payload.evaluation_rating_distribution || {};
             evaluationTrend = payload.evaluation_trend || [];
+            setMetric('total', Number(metrics.total || 0));
+            setMetric('needs_attention', Number(metrics.needs_attention || 0));
+            setMetric('response_rate', `${metrics.response_rate ?? 0}%`);
+            setMetric('average_response_time', metrics.average_response_time ?? '—');
+            const resolvedNote = root.querySelector('[data-metric-note="resolved"]');
+            if (resolvedNote) resolvedNote.textContent = `${numberFormat.format(Number(metrics.answered_requests || 0))} of ${numberFormat.format(Number(metrics.total || 0))} requests`;
             setPeriodControls();
             renderTrend();
             updateDescription(payload.period_label || (period === 'month' ? month : ({'30d':'30 days','90d':'90 days','365d':'12 months','all':'All time'}[period] || '7 days')));
@@ -396,6 +447,8 @@
             }
             renderEvaluationRatings(evaluationRatings);
             renderEvaluationTrend(evaluationTrend);
+            renderStatusCounts(payload.status_counts || {});
+            renderFaqOpportunities(payload.popular_questions || []);
             const satisfactionDescription = root.querySelector('.analytics-satisfaction-panel .analytics-panel-head p');
             if (satisfactionDescription) satisfactionDescription.textContent = `Published evaluations received during ${payload.period_label || period}. Only evaluations for your agency are included.`;
             const updated = root.querySelector('[data-last-updated]');
@@ -406,8 +459,21 @@
             console.warn('Agency analytics period could not be refreshed.', error);
         } finally {
             loading = false;
-            root.classList.remove('is-loading');
+            if (!background) root.classList.remove('is-loading');
             if (refreshQueued) { refreshQueued = false; loadPeriod(); }
+        }
+    };
+
+    const subscribeToSupportUpdates = () => {
+        const channelName = root.dataset.analyticsChannel;
+        if (realtimeSubscribed || !channelName || !window.Echo) return;
+        try {
+            window.Echo.private(channelName)
+                .listen('.support.request.created', () => loadPeriod(true))
+                .listen('.support.request.updated', () => loadPeriod(true));
+            realtimeSubscribed = true;
+        } catch (error) {
+            console.warn('Agency analytics realtime updates are unavailable.', error);
         }
     };
 
@@ -433,5 +499,13 @@
     root.querySelectorAll('[data-tooltip]').forEach(node => {
         node.addEventListener('focus', () => node.setAttribute('aria-label', node.dataset.tooltip));
         node.addEventListener('mouseenter', () => node.setAttribute('aria-label', node.dataset.tooltip));
+    });
+    window.addEventListener('knowurlocal:echo-ready', subscribeToSupportUpdates, { once: true });
+    subscribeToSupportUpdates();
+    window.setInterval(() => {
+        if (!document.hidden) loadPeriod(true);
+    }, 30000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) loadPeriod(true);
     });
 })();

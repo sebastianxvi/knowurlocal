@@ -23,6 +23,7 @@
     class="analytics-page"
     data-analytics-root
     data-analytics-url="{{ route('admin.analytics.data') }}"
+    data-analytics-channel="admin.support-requests"
     data-analytics-current-period="{{ $period }}"
     data-analytics-current-month="{{ $selectedMonth }}"
     data-analytics-period-label="{{ $periodLabel }}"

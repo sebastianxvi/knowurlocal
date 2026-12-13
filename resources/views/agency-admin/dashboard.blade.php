@@ -81,7 +81,7 @@
 <link rel="stylesheet" href="{{ asset('cssfiles/agency-admin/dashboard.2cb329521de4.css') }}?v={{ filemtime(public_path('cssfiles/agency-admin/dashboard.2cb329521de4.css')) }}">
 @endpush
 @section('content')
-<div class="dashboard-content agency-workspace" data-collaboration-realtime="true" data-admin-id="{{ auth()->id() }}">
+<div class="dashboard-content agency-workspace" data-live-dashboard="true" data-dashboard-scope="agency" data-dashboard-agency-id="{{ $agency->id }}" data-collaboration-realtime="true" data-admin-id="{{ auth()->id() }}">
     <section class="dashboard-hero" aria-label="Agency dashboard actions">
         <details class="admin-export-menu">
             <summary class="dashboard-export-button" aria-label="Export agency dashboard report">
@@ -286,6 +286,6 @@
 
 </div>
 @push('scripts')
-<script src="{{ asset('jsfiles/admin/dashboard.ff02fcccceab.js') }}"></script>
+<script src="{{ asset('jsfiles/admin/dashboard.ff02fcccceab.js') }}?v={{ filemtime(public_path('jsfiles/admin/dashboard.ff02fcccceab.js')) }}"></script>
 @endpush
 @endsection

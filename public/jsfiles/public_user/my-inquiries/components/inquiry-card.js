@@ -1076,6 +1076,10 @@ export function updateInquiryCard(
         inquiry.deleted_at ? 'trashed' : inquiry.status
     );
 
+    if (inquiry.updated_at) {
+        card.dataset.updatedAt = String(inquiry.updated_at);
+    }
+
     updateTrashNotice(
         card,
         inquiry

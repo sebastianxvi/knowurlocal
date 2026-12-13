@@ -616,14 +616,14 @@
         updateLastUpdated(payload.updated_at);
     };
 
-    const loadPeriod = async () => {
+    const loadPeriod = async (background = false) => {
         if (!endpoint) return;
         if (refreshInFlight) { refreshQueued = true; return; }
         refreshInFlight = true;
         const requestedPeriod = currentPeriod;
         const requestedMonth = currentMonth;
         const requestedAgencyType = currentAgencyType;
-        root.classList.add('is-loading');
+        if (!background) root.classList.add('is-loading');
         try {
             const url = new URL(endpoint, window.location.origin); url.searchParams.set('period', requestedPeriod);
             if (requestedPeriod === 'month') url.searchParams.set('month', requestedMonth); else url.searchParams.delete('month');
@@ -639,8 +639,22 @@
             console.warn('Analytics period refresh is unavailable.', error);
         } finally {
             refreshInFlight = false;
-            root.classList.remove('is-loading');
+            if (!background) root.classList.remove('is-loading');
             if (refreshQueued) { refreshQueued = false; loadPeriod(); }
+        }
+    };
+
+    let realtimeSubscribed = false;
+    const subscribeToSupportUpdates = () => {
+        const channelName = root.dataset.analyticsChannel;
+        if (realtimeSubscribed || !channelName || !window.Echo) return;
+        try {
+            window.Echo.private(channelName)
+                .listen('.support.request.created', () => loadPeriod(true))
+                .listen('.support.request.updated', () => loadPeriod(true));
+            realtimeSubscribed = true;
+        } catch (error) {
+            console.warn('Analytics realtime updates are unavailable.', error);
         }
     };
 
@@ -667,4 +681,13 @@
     renderStatus(state.status);
     renderMethods(state.methods);
     renderFeedback(state.feedback);
+
+    window.addEventListener('knowurlocal:echo-ready', subscribeToSupportUpdates, { once: true });
+    subscribeToSupportUpdates();
+    window.setInterval(() => {
+        if (!document.hidden) loadPeriod(true);
+    }, 30000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) loadPeriod(true);
+    });
 })();

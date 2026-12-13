@@ -19,6 +19,7 @@
 <div class="analytics-page agency-analytics-page"
      data-analytics-root
      data-analytics-url="{{ route('agency-admin.analytics.data') }}"
+     data-analytics-channel="agency.{{ $agency->id }}.support-requests"
      data-analytics-current-period="{{ $period }}"
      data-analytics-current-month="{{ $selectedMonth }}"
      data-analytics-period-label="{{ $periodLabel }}"
@@ -137,22 +138,20 @@
             <div class="agency-status-list">
                 @foreach(['pending'=>['Needs response','pending'],'needs_follow_up'=>['Needs follow-up','followup'],'awaiting_confirmation'=>['Awaiting citizen','confirmation'],'answered'=>['Confirmed resolved','answered']] as $key=>$item)
                     @php($amount=(int)($statusCounts[$key] ?? 0))
-                    <div class="agency-status-row"><div><span class="legend-dot {{ $item[1] }}"></span><span>{{ $item[0] }}</span></div><strong>{{ number_format($amount) }}</strong><span class="agency-status-track"><i style="width:{{ $total ? min(100,($amount/$total)*100) : 0 }}%"></i></span><small>{{ $total ? round(($amount/$total)*100) : 0 }}%</small></div>
+                    <div class="agency-status-row" data-agency-status-row="{{ $key }}"><div><span class="legend-dot {{ $item[1] }}"></span><span>{{ $item[0] }}</span></div><strong data-agency-status-count>{{ number_format($amount) }}</strong><span class="agency-status-track"><i data-agency-status-fill style="width:{{ $total ? min(100,($amount/$total)*100) : 0 }}%"></i></span><small data-agency-status-percent>{{ $total ? round(($amount/$total)*100) : 0 }}%</small></div>
                 @endforeach
             </div>
         </article>
         <article class="analytics-panel">
             <div class="analytics-panel-head compact"><div><span class="analytics-eyebrow">Knowledge improvement</span><h3>FAQ opportunities</h3><p>Repeated question patterns over the last 90 days.</p></div><a class="analytics-text-link" href="{{ route('agency-admin.faqs') }}">Manage FAQs <i class="ph-light ph-arrow-up-right"></i></a></div>
             <p class="agency-analytics-note"><i class="ph-light ph-lightbulb" aria-hidden="true"></i>Review repeated questions and compare them with existing FAQs before publishing an answer.</p>
-            @if($popularQuestions->isEmpty())
-                <div class="analytics-empty">No repeated question patterns yet.</div>
-            @else
-                <div class="agency-faq-opportunities">
-                    @foreach($popularQuestions as $question)
-                        <div class="agency-faq-opportunity"><div><strong>{{ $question['question'] }}</strong><small>{{ $question['count'] }} related requests</small></div><span>{{ $question['count'] >= 3 ? 'High repeat' : 'Review' }}</span></div>
-                    @endforeach
-                </div>
-            @endif
+            <div class="agency-faq-opportunities" data-faq-opportunities>
+                @forelse($popularQuestions as $question)
+                    <div class="agency-faq-opportunity"><div><strong>{{ $question['question'] }}</strong><small>{{ $question['count'] }} related requests</small></div><span>{{ $question['count'] >= 3 ? 'High repeat' : 'Review' }}</span></div>
+                @empty
+                    <div class="analytics-empty">No repeated question patterns yet.</div>
+                @endforelse
+            </div>
         </article>
     </section>
 </div>

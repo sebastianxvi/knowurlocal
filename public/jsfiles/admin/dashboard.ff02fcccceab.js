@@ -1,4 +1,50 @@
 (() => {
+    let dashboardRefreshInFlight = false;
+    let dashboardRefreshQueued = false;
+    let dashboardRefreshTimer = null;
+
+    const initCollaborationDocumentEvents = () => {
+        if (window.__knowurlocalCollaborationDocumentEventsReady) return;
+        window.__knowurlocalCollaborationDocumentEventsReady = true;
+
+        document.addEventListener('click', (event) => {
+            const recipientPicker = document.querySelector('[data-recipient-picker]');
+            if (recipientPicker && !recipientPicker.contains(event.target)) {
+                const dropdown = document.querySelector('[data-recipient-dropdown]');
+                const search = document.querySelector('[data-recipient-search]');
+                if (dropdown) dropdown.hidden = true;
+                search?.setAttribute('aria-expanded', 'false');
+            }
+
+            const targetPicker = document.querySelector('[data-target-picker]');
+            if (targetPicker && !targetPicker.contains(event.target)) {
+                const results = document.querySelector('[data-target-results]');
+                const search = document.querySelector('[data-target-search]');
+                if (results) results.hidden = true;
+                search?.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            const modal = document.getElementById('collaboration-modal');
+            if (!modal || modal.hidden) return;
+            modal.hidden = true;
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('dashboard-collaboration-modal-open');
+            const recipientDropdown = modal.querySelector('[data-recipient-dropdown]');
+            const recipientSearch = modal.querySelector('[data-recipient-search]');
+            const targetResults = modal.querySelector('[data-target-results]');
+            const targetSearch = modal.querySelector('[data-target-search]');
+            if (recipientDropdown) recipientDropdown.hidden = true;
+            if (targetResults) targetResults.hidden = true;
+            recipientSearch?.setAttribute('aria-expanded', 'false');
+            targetSearch?.setAttribute('aria-expanded', 'false');
+            const error = modal.querySelector('#collaboration-form-error');
+            if (error) { error.textContent = ''; error.hidden = true; }
+        });
+    };
+
     const initCollaboration = () => {
         const modal = document.getElementById('collaboration-modal');
         const openButton = document.getElementById('open-collaboration-modal');
@@ -263,14 +309,6 @@
         });
         targetSearch?.addEventListener('click', () => { if (!targetSearch.disabled && typeSelect?.value && targetResults?.hidden) loadTargets(); });
         targetSearch?.addEventListener('input', scheduleTargetSearch);
-        document.addEventListener('click', (event) => {
-            if (recipientPicker && !recipientPicker.contains(event.target)) closeRecipientDropdown();
-            if (targetPicker && !targetPicker.contains(event.target)) closeTargetDropdown();
-        });
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && !modal.hidden) closeModal();
-        });
-
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
             setError('');
@@ -295,7 +333,22 @@
                     const validation = payload.errors ? Object.values(payload.errors).flat()[0] : null;
                     throw new Error(validation || payload.message || `Unable to create the collaboration task (HTTP ${response.status}).`);
                 }
-                window.location.reload();
+                if (submitButton) {
+                    submitButton.removeAttribute('disabled');
+                    submitButton.textContent = originalText;
+                }
+                form.reset();
+                setRecipientValues([]);
+                selectedRecipientRole = '';
+                selectedRecipientLabel = '';
+                selectedAllAgencyAdmins = false;
+                clearTarget();
+                if (bulkAgencyFlag) bulkAgencyFlag.value = '0';
+                closeRecipientDropdown();
+                closeTargetDropdown();
+                closeModal();
+                updateTargetOptions(false);
+                void refreshDashboard(true);
             } catch (error) {
                 setError(error.message || 'Unable to create the collaboration task.');
                 if (submitButton) { submitButton.removeAttribute('disabled'); submitButton.textContent = originalText; }
@@ -317,7 +370,8 @@
                     });
                     const payload = await response.json().catch(() => ({}));
                     if (!response.ok) throw new Error(payload.message || `Unable to update the task (HTTP ${response.status}).`);
-                    window.location.reload();
+                    select.disabled = false;
+                    void refreshDashboard(true);
                 } catch (error) {
                     window.notifyUser(error.message || 'Unable to update the task. Your change was not confirmed; please try again.', { title: 'Task was not updated', variant: 'danger', icon: 'fa-solid fa-circle-exclamation' });
                     select.disabled = false;
@@ -344,19 +398,16 @@
             echo.private(`admin.${adminId}`)
                 .listen('.collaboration.task.updated', (event) => {
                     /*
-                     * The server remains authoritative. A small reload keeps
-                     * counters, ordering, permissions, and task state perfectly
-                     * synchronized without duplicating backend business logic
-                     * in the browser.
+                     * The server remains authoritative. Refresh the rendered
+                     * snapshot so counters, ordering, permissions, and task
+                     * state stay synchronized without a full page navigation.
                      */
                     if (event?.task?.id) {
                         window.dispatchEvent(new CustomEvent('collaboration:updated', {
                             detail: event,
                         }));
 
-                        window.setTimeout(() => {
-                            window.location.reload();
-                        }, 250);
+                        scheduleDashboardRefresh();
                     }
                 });
         } catch (error) {
@@ -384,11 +435,81 @@
         });
     };
 
+    const refreshDashboard = async (force = false) => {
+        const currentRoot = document.querySelector('[data-live-dashboard="true"]');
+        if (!currentRoot || document.hidden) return;
+        if (dashboardRefreshInFlight) { dashboardRefreshQueued = true; return; }
+
+        const activeElement = document.activeElement;
+        const activeDashboardElement = currentRoot.contains(activeElement)
+            && activeElement !== currentRoot
+            && !activeElement.closest('[hidden]');
+        const shouldDefer = currentRoot.querySelector('.dashboard-collaboration-modal:not([hidden])')
+            || currentRoot.querySelector('details[open]')
+            || activeDashboardElement;
+        if (!force && shouldDefer) return;
+
+        dashboardRefreshInFlight = true;
+        try {
+            const response = await fetch(window.location.href, {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!response.ok) throw new Error(`Dashboard refresh failed: ${response.status}`);
+            const html = await response.text();
+            const refreshedDocument = new DOMParser().parseFromString(html, 'text/html');
+            const refreshedRoot = refreshedDocument.querySelector('[data-live-dashboard="true"]');
+            if (!refreshedRoot || !currentRoot.isConnected) return;
+
+            currentRoot.replaceWith(refreshedRoot);
+            initCollaboration();
+        } catch (error) {
+            console.warn('Dashboard snapshot could not be refreshed.', error);
+        } finally {
+            dashboardRefreshInFlight = false;
+            if (dashboardRefreshQueued) {
+                dashboardRefreshQueued = false;
+                window.setTimeout(() => refreshDashboard(), 250);
+            }
+        }
+    };
+
+    const scheduleDashboardRefresh = () => {
+        window.clearTimeout(dashboardRefreshTimer);
+        dashboardRefreshTimer = window.setTimeout(() => refreshDashboard(), 250);
+    };
+
+    const initDashboardRealtime = () => {
+        if (window.__knowurlocalDashboardDataSubscribed || !window.Echo) return;
+        const root = document.querySelector('[data-live-dashboard="true"]');
+        if (!root) return;
+
+        const channelName = root.dataset.dashboardScope === 'agency'
+            ? `agency.${root.dataset.dashboardAgencyId}.support-requests`
+            : 'admin.support-requests';
+        if (!channelName || channelName.endsWith('.undefined')) return;
+
+        try {
+            window.__knowurlocalDashboardDataSubscribed = true;
+            window.Echo.private(channelName)
+                .listen('.support.request.created', scheduleDashboardRefresh)
+                .listen('.support.request.updated', scheduleDashboardRefresh);
+        } catch (error) {
+            console.warn('Dashboard realtime updates are unavailable.', error);
+        }
+    };
+
     const initDashboard = () => {
+        initCollaborationDocumentEvents();
         initCollaboration();
         initCollaborationRealtime();
+        initDashboardRealtime();
         initDashboardMetricMotion();
-        initCollaborationRealtime();
+        window.setInterval(() => refreshDashboard(), 30000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refreshDashboard();
+        });
     };
 
     if (document.readyState === 'loading') {
@@ -402,5 +523,8 @@
      * execute earlier. Listen for Echo's readiness so realtime subscription
      * is not lost because of script execution order.
      */
-    window.addEventListener('knowurlocal:echo-ready', initCollaborationRealtime, { once: true });
+    window.addEventListener('knowurlocal:echo-ready', () => {
+        initCollaborationRealtime();
+        initDashboardRealtime();
+    }, { once: true });
 })();

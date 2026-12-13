@@ -17,7 +17,7 @@
     $feedbackPositiveRate = $feedbackTotal > 0 ? round(($faqFeedbackHelpful / $feedbackTotal) * 100) : 0;
 @endphp
 
-<div class="dashboard-content" data-collaboration-realtime="true" data-admin-id="{{ auth()->id() }}">
+<div class="dashboard-content" data-live-dashboard="true" data-dashboard-scope="system" data-collaboration-realtime="true" data-admin-id="{{ auth()->id() }}">
 
     {{-- =====================================================
          WELCOME / SNAPSHOT
@@ -589,7 +589,7 @@
 </div>
 
 @push('scripts')
-<script src="{{ asset('jsfiles/admin/dashboard.ff02fcccceab.js') }}"></script>
+<script src="{{ asset('jsfiles/admin/dashboard.ff02fcccceab.js') }}?v={{ filemtime(public_path('jsfiles/admin/dashboard.ff02fcccceab.js')) }}"></script>
 @endpush
 
 @endsection

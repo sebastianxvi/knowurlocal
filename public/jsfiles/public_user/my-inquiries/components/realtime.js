@@ -6,7 +6,7 @@
  * Laravel then provides the authoritative state.
  */
 
-import { updateInquiryCard } from './inquiry-card.js?v=f9a50a92e4dcae0c22160c5f46ceeaea';
+import { updateInquiryCard } from './inquiry-card.js?v=da5473d97f71f9a7a2a82c0c643a11c3';
 
 let realtimeInitialized = false;
 let realtimeRetryTimer = null;
@@ -14,6 +14,17 @@ const inquiryFetchesInFlight = new Map();
 
 const MAX_RETRIES = 40;
 const RETRY_DELAY = 500;
+const RECONCILIATION_INTERVAL = 15000;
+const MAX_RECONCILED_TICKETS = 5;
+
+function timestampValue(value) {
+    const normalized = String(value || '').replace(
+        /(\.\d{3})\d+(?=Z|[+-]\d{2}:?\d{2}$)/,
+        '$1'
+    );
+    const timestamp = Date.parse(normalized);
+    return Number.isFinite(timestamp) ? timestamp : null;
+}
 
 /**
  * Read the authenticated user's ID from the page.
@@ -156,6 +167,45 @@ async function fetchInquiry(supportRequestId) {
             inquiryFetchesInFlight.delete(id);
         }
     }
+}
+
+/**
+ * Reconcile the tickets the citizen currently has open. Reverb remains the
+ * fast path; this low-volume fallback repairs missed events after a transient
+ * connection or card-insertion race without refreshing the whole page.
+ */
+async function reconcileOpenInquiries() {
+    if (document.hidden) return;
+
+    const ticketIds = Array.from(
+        document.querySelectorAll('.messenger-ticket-thread.is-expanded[data-ticket-id]')
+    )
+        .map(ticket => Number(ticket.dataset.ticketId))
+        .filter(id => Number.isSafeInteger(id) && id > 0)
+        .slice(0, MAX_RECONCILED_TICKETS);
+
+    await Promise.all(ticketIds.map(async supportRequestId => {
+        const card = findInquiryCard(supportRequestId);
+        if (!card) return;
+
+        try {
+            const inquiry = await fetchInquiry(supportRequestId);
+            const serverUpdatedAt = timestampValue(inquiry.updated_at);
+            const cardUpdatedAt = timestampValue(card.dataset.updatedAt);
+            if (
+                Number(inquiry.id) !== supportRequestId
+                || (serverUpdatedAt !== null && cardUpdatedAt !== null && serverUpdatedAt <= cardUpdatedAt)
+                || (serverUpdatedAt === null && cardUpdatedAt === null
+                    && String(inquiry.updated_at || '') === String(card.dataset.updatedAt || ''))
+            ) {
+                return;
+            }
+
+            updateInquiryCard(card, inquiry);
+        } catch (error) {
+            console.warn('KNOWURLOCAL inquiry reconciliation failed.', error);
+        }
+    }));
 }
 
 /**
@@ -543,6 +593,12 @@ function connectRealtime() {
  * create an infinite timer loop.
  */
 function initializeRealtime() {
+    window.setInterval(reconcileOpenInquiries, RECONCILIATION_INTERVAL);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) reconcileOpenInquiries();
+    });
+    window.addEventListener('knowurlocal:echo-ready', reconcileOpenInquiries);
+
     if (connectRealtime()) {
         return;
     }
