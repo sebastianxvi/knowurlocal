@@ -219,7 +219,79 @@ function initializeMessengerInbox() {
         return groups;
     }
 
-    function openAgency(key, updateHistory = false) {
+    function captureConversationPosition() {
+        const body = pane.querySelector('.messenger-conversation-body');
+        if (!body) return null;
+
+        const bodyRect = body.getBoundingClientRect();
+        const anchor = Array.from(body.querySelectorAll(
+            '.messenger-ticket-bubble, .official-response[data-response-id], .citizen-follow-up[data-follow-up-response-id], .response-confirmation, .inquiry-pending-message'
+        )).find(element => {
+            if (!element.getClientRects().length) return false;
+            const rect = element.getBoundingClientRect();
+            return rect.bottom > bodyRect.top && rect.top < bodyRect.bottom;
+        });
+
+        if (!anchor) return { scrollTop: body.scrollTop };
+
+        const ticketId = anchor.closest('.messenger-ticket-thread')?.dataset.ticketId || null;
+        let anchorType = 'ticket';
+        let anchorId = null;
+
+        if (anchor.matches('.official-response[data-response-id]')) {
+            anchorType = 'response';
+            anchorId = anchor.dataset.responseId;
+        } else if (anchor.matches('.citizen-follow-up[data-follow-up-response-id]')) {
+            anchorType = 'follow-up';
+            anchorId = anchor.dataset.followUpResponseId;
+        } else if (anchor.matches('.response-confirmation')) {
+            anchorType = 'confirmation';
+        } else if (anchor.matches('.inquiry-pending-message')) {
+            anchorType = 'pending';
+        }
+
+        return {
+            scrollTop: body.scrollTop,
+            ticketId,
+            anchorType,
+            anchorId,
+            anchorOffset: anchor.getBoundingClientRect().top - bodyRect.top,
+        };
+    }
+
+    function restoreConversationPosition(body, position) {
+        if (!body || !position) return;
+
+        body.scrollTop = position.scrollTop || 0;
+        if (!position.ticketId || !position.anchorType) return;
+
+        const ticket = Array.from(body.querySelectorAll('.messenger-ticket-thread'))
+            .find(element => element.dataset.ticketId === position.ticketId);
+        if (!ticket) return;
+
+        let anchor = null;
+        if (position.anchorType === 'ticket') {
+            anchor = ticket.querySelector('.messenger-ticket-bubble');
+        } else if (position.anchorType === 'response') {
+            anchor = Array.from(ticket.querySelectorAll('.official-response[data-response-id]'))
+                .find(element => element.dataset.responseId === position.anchorId);
+        } else if (position.anchorType === 'follow-up') {
+            anchor = Array.from(ticket.querySelectorAll('.citizen-follow-up[data-follow-up-response-id]'))
+                .find(element => element.dataset.followUpResponseId === position.anchorId);
+        } else if (position.anchorType === 'confirmation') {
+            anchor = ticket.querySelector('.response-confirmation');
+        } else if (position.anchorType === 'pending') {
+            anchor = ticket.querySelector('.inquiry-pending-message');
+        }
+
+        if (!anchor || !Number.isFinite(position.anchorOffset)) return;
+
+        const bodyTop = body.getBoundingClientRect().top;
+        const anchorOffset = anchor.getBoundingClientRect().top - bodyTop;
+        body.scrollTop += anchorOffset - position.anchorOffset;
+    }
+
+    function openAgency(key, updateHistory = false, conversationPosition = null) {
         const groups = groupsFromVisible();
         const group = groups.get(key);
         if (!group?.length) return;
@@ -675,6 +747,7 @@ function initializeMessengerInbox() {
         pane.hidden = false;
         if (welcome) welcome.hidden = true;
         if (window.matchMedia('(max-width: 760px)').matches) layout.classList.add('messenger-mobile-conversation');
+        restoreConversationPosition(body, conversationPosition);
         if (updateHistory) {
             const newest = latestActivity(group);
             try {
@@ -700,6 +773,13 @@ function initializeMessengerInbox() {
         if (!currentKey) {
             selectedKey = null;
         }
+
+        // Rebuilding the pane after a live response recreates its scrollable
+        // message list. Remember the currently visible message so the citizen
+        // stays in the same part of the conversation after the rebuild.
+        const conversationPosition = currentKey
+            ? captureConversationPosition()
+            : null;
 
         const rows = document.createDocumentFragment();
 
@@ -761,7 +841,7 @@ function initializeMessengerInbox() {
         if (count) count.textContent = String(groups.size);
 
         if (currentKey) {
-            openAgency(currentKey, false);
+            openAgency(currentKey, false, conversationPosition);
         } else {
             // Clear any previous conversation, including the mobile
             // conversation-pane mode, when no agency was explicitly selected.
