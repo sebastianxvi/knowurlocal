@@ -206,30 +206,16 @@ function initializeConfirmation() {
     */
 
     const confirmResponse = async (button) => {
-        if (typeof window.showConfirmModal === "function") {
-            const accepted = await window.showConfirmModal({
-                title: "Confirm this response",
-                text: "Mark this ticket as resolved? You can reopen it later if you need more help.",
-                variant: "info", icon: "ph-light ph-check-circle", confirmText: "Yes, resolved", cancelText: "Not yet"
-            });
-            if (!accepted) return;
-        }
         const card = getCard(button);
-
-        if (!card) {
-            return;
-        }
+        if (!card) return;
 
         const requestId = card.dataset.id;
+        if (!requestId) return;
 
-        if (!requestId) {
-            return;
-        }
-
-        const container =
-            getConfirmationContainer(card);
-
-        if (!container) {
+        const container = getConfirmationContainer(card);
+        if (!container
+            || container.getAttribute("aria-busy") === "true"
+            || container.dataset.confirmationPromptOpen === "true") {
             return;
         }
 
@@ -238,8 +224,27 @@ function initializeConfirmation() {
                 container,
                 "Your session token could not be found. Please refresh the page and try again."
             );
-
             return;
+        }
+
+        if (typeof window.showConfirmModal === "function") {
+            container.dataset.confirmationPromptOpen = "true";
+            let accepted = false;
+
+            try {
+                accepted = await window.showConfirmModal({
+                    title: "Confirm this response",
+                    text: "Mark this ticket as resolved? You can reopen it later if you need more help.",
+                    variant: "info",
+                    icon: "ph-light ph-check-circle",
+                    confirmText: "Yes, resolved",
+                    cancelText: "Not yet"
+                });
+            } finally {
+                delete container.dataset.confirmationPromptOpen;
+            }
+
+            if (!accepted || !container.isConnected || !button.isConnected) return;
         }
 
         clearError(container);
@@ -253,6 +258,7 @@ function initializeConfirmation() {
                 : "Sending…"
         );
 
+        let cooldownSeconds = 0;
         try {
             const response = await fetch(
                 `/my-inquiries/${encodeURIComponent(requestId)}/confirm`,
@@ -274,6 +280,16 @@ function initializeConfirmation() {
                 data = await response.json();
             } catch {
                 data = null;
+            }
+
+            if (response.status === 429) {
+                const retryAfter = Number(response.headers.get("Retry-After"));
+                cooldownSeconds = Number.isFinite(retryAfter) && retryAfter > 0
+                    ? Math.ceil(retryAfter)
+                    : 60;
+                throw new Error(
+                    `This action is temporarily limited. Please wait ${cooldownSeconds} seconds; the button will be available again then.`
+                );
             }
 
             if (!response.ok || !data?.success) {
@@ -359,6 +375,31 @@ function initializeConfirmation() {
                 container,
                 false
             );
+
+            if (cooldownSeconds > 0 && container.isConnected) {
+                const retryAt = Date.now() + (cooldownSeconds * 1000);
+                container.dataset.confirmationRetryAt = String(retryAt);
+                const resolveButton = container.querySelector('[data-confirm-response]');
+                if (resolveButton) {
+                    resolveButton.disabled = true;
+                    resolveButton.setAttribute('aria-disabled', 'true');
+                }
+
+                window.setTimeout(() => {
+                    if (!container.isConnected
+                        || Number(container.dataset.confirmationRetryAt) !== retryAt) {
+                        return;
+                    }
+
+                    delete container.dataset.confirmationRetryAt;
+                    const currentButton = container.querySelector('[data-confirm-response]');
+                    if (currentButton && container.getAttribute('aria-busy') !== 'true') {
+                        currentButton.disabled = false;
+                        currentButton.removeAttribute('aria-disabled');
+                    }
+                    clearError(container);
+                }, cooldownSeconds * 1000);
+            }
         }
     };
 

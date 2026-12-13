@@ -64,7 +64,7 @@ async function loadInquiryFeature(path, initializerName) {
 
 void Promise.allSettled([
     loadInquiryFeature('./components/filters.js?v=20261118-agency-abbreviation-search-1', 'initializeFilters'),
-    loadInquiryFeature('./components/confirmation.js?v=32d306d086450cb833e0430dd7f7786b', 'initializeConfirmation'),
+    loadInquiryFeature('./components/confirmation.js?v=20261213-confirmation-click-guard-1', 'initializeConfirmation'),
     loadInquiryFeature('./components/lightbox.js?v=20261118-lightbox-fallback-1', 'initializeLightbox'),
     loadInquiryFeature('./components/realtime.js?v=37b253c4131935ea9ca3353d0c7e934e', 'initializeRealtime'),
     loadInquiryFeature('./components/create-ticket.js?v=20261129-no-refresh-created-ticket-1', 'initializeCreateTicket'),

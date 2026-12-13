@@ -1530,6 +1530,19 @@ public function confirmResponse($id)
         ->where('user_id', auth()->id())
         ->firstOrFail();
 
+    // Repeated submissions after a successful confirmation are safe and
+    // should return the completed state instead of a workflow conflict.
+    if ($supportRequest->status === 'answered') {
+        $acceptedResponse = $supportRequest->latestResponse()->first();
+        if ($acceptedResponse?->status === 'accepted') {
+            return response()->json([
+                'success' => true,
+                'status' => 'answered',
+                'message' => 'Your inquiry has already been marked as resolved.',
+            ]);
+        }
+    }
+
     /*
      * A response can only be confirmed while the ticket
      * is waiting for citizen confirmation.
