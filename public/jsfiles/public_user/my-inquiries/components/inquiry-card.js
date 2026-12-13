@@ -85,6 +85,23 @@ function createIcon(iconName) {
 }
 
 /**
+ * Validate a response URL within this module. The QR viewer has its own
+ * validator, but module-scoped functions are not shared between modules.
+ */
+function isSafeHttpUrl(value) {
+    if (typeof value !== 'string' || value.trim() === '') {
+        return false;
+    }
+
+    try {
+        const url = new URL(value, window.location.origin);
+        return ['http:', 'https:'].includes(url.protocol);
+    } catch {
+        return false;
+    }
+}
+
+/**
  * Creates a response component.
  *
  * Supported component types:

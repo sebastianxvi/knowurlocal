@@ -6,7 +6,7 @@
  * Laravel then provides the authoritative state.
  */
 
-import { updateInquiryCard } from './inquiry-card.js?v=20261214-response-id-state-1';
+import { updateInquiryCard } from './inquiry-card.js?v=20261214-module-local-url-validation-1';
 
 let realtimeInitialized = false;
 let realtimeRetryTimer = null;

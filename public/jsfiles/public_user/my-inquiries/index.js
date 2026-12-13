@@ -66,7 +66,7 @@ void Promise.allSettled([
     loadInquiryFeature('./components/filters.js?v=20261118-agency-abbreviation-search-1', 'initializeFilters'),
     loadInquiryFeature('./components/confirmation.js?v=20261214-atomic-confirmation-1', 'initializeConfirmation'),
     loadInquiryFeature('./components/lightbox.js?v=20261118-lightbox-fallback-1', 'initializeLightbox'),
-    loadInquiryFeature('./components/realtime.js?v=20261214-response-id-sync-1', 'initializeRealtime'),
+    loadInquiryFeature('./components/realtime.js?v=20261214-module-local-url-validation-1', 'initializeRealtime'),
     loadInquiryFeature('./components/create-ticket.js?v=20261129-no-refresh-created-ticket-1', 'initializeCreateTicket'),
 ]);
 
