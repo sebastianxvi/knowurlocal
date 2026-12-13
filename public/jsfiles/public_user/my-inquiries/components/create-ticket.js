@@ -135,9 +135,13 @@ export function initializeCreateTicket() {
     };
 
     agencySearch.addEventListener("focus", () => {
-        // Selecting an agency returns focus to this input. Do not reopen the
-        // suggestions just because focus was restored after a selection.
-        if (!agencySelect.value) openAgencyOptions();
+        // Focus alone must never reveal the full agency list. Reopen only
+        // when there is an actual query to filter by.
+        if (!agencySelect.value && agencySearch.value.trim()) {
+            openAgencyOptions();
+        } else {
+            closeAgencyOptions();
+        }
     });
     agencySearch.addEventListener("input", () => {
         // Typing means the user is choosing again; don't submit a stale hidden ID.
