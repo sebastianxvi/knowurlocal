@@ -85,6 +85,10 @@ export function initializeCreateTicket() {
         agencyOptionButtons.forEach((option) => option.classList.remove("is-active"));
     };
     const openAgencyOptions = () => {
+        if (!agencySearch.value.trim()) {
+            closeAgencyOptions();
+            return;
+        }
         agencyOptions.hidden = false;
         agencyOptions.style.display = "flex";
         agencySearch.setAttribute("aria-expanded", "true");
@@ -147,7 +151,7 @@ export function initializeCreateTicket() {
         const visible = visibleAgencyOptions();
         if (event.key === "ArrowDown") {
             event.preventDefault();
-            if (agencySelect.value) return;
+            if (agencySelect.value || !agencySearch.value.trim()) return;
             if (agencyOptions.hidden) openAgencyOptions();
             if (!visible.length) return;
             activeAgencyIndex = Math.min(activeAgencyIndex + 1, visible.length - 1);
