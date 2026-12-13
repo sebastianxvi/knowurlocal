@@ -1070,6 +1070,29 @@ function initializeMessengerInbox() {
                 if (!response.ok || data.success !== true) throw new Error(data.message || 'The ticket could not be updated.');
                 if (!isDelete) window.closeAlertModal();
                 window.showAlertModal({ title: 'Success', text: data.message || (isDelete ? 'Ticket deleted.' : 'Ticket reopened.'), variant: 'success', showConfirm: false, showCancel: false, autoCloseMs: 900 });
+                if (isDelete) {
+                    // The selected URL may point at the ticket being deleted.
+                    // Point it at another ticket from the same agency before
+                    // reloading so that agency remains selected.
+                    const deletedCard = cards.find(card => String(card.dataset.id) === String(id));
+                    const agencyToKeep = deletedCard ? agencyKey(deletedCard) : selectedKey;
+                    const remainingAgencyCards = agencyToKeep
+                        ? cards.filter(card => String(card.dataset.id) !== String(id) && agencyKey(card) === agencyToKeep)
+                        : [];
+                    const nextAgencyTicket = remainingAgencyCards.length
+                        ? latestActivity(remainingAgencyCards)
+                        : null;
+
+                    try {
+                        const url = new URL(window.location.href);
+                        if (nextAgencyTicket?.dataset.id) {
+                            url.searchParams.set('ticket', nextAgencyTicket.dataset.id);
+                        } else if (url.searchParams.get('ticket') === String(id)) {
+                            url.searchParams.delete('ticket');
+                        }
+                        history.replaceState({}, '', url);
+                    } catch (_) {}
+                }
                 window.setTimeout(() => window.location.reload(), 850);
             } catch (error) {
                 button.disabled = false;
