@@ -1079,6 +1079,7 @@ export function updateInquiryCard(
     if (inquiry.updated_at) {
         card.dataset.updatedAt = String(inquiry.updated_at);
     }
+    card.dataset.latestResponseId = String(inquiry.latest_response?.id ?? '');
 
     updateTrashNotice(
         card,

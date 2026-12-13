@@ -6,7 +6,7 @@
  * Laravel then provides the authoritative state.
  */
 
-import { updateInquiryCard } from './inquiry-card.js?v=da5473d97f71f9a7a2a82c0c643a11c3';
+import { updateInquiryCard } from './inquiry-card.js?v=20261214-response-id-state-1';
 
 let realtimeInitialized = false;
 let realtimeRetryTimer = null;
@@ -16,6 +16,8 @@ const MAX_RETRIES = 40;
 const RETRY_DELAY = 500;
 const RECONCILIATION_INTERVAL = 15000;
 const MAX_RECONCILED_TICKETS = 5;
+const RESPONSE_SYNC_RETRY_DELAYS = [250, 500, 1000, 2000, 3000];
+const responseSyncsInFlight = new Map();
 
 function timestampValue(value) {
     const normalized = String(value || '').replace(
@@ -206,6 +208,64 @@ function requestFreshInquiry(supportRequestId) {
 }
 
 /**
+ * Wait for the exact response announced by realtime to become visible in
+ * Laravel's authoritative inquiry snapshot. An in-flight or briefly stale
+ * snapshot can otherwise make the event look like it had no effect.
+ */
+async function fetchInquiryForResponse(supportRequestId, responseId) {
+    const id = Number(supportRequestId);
+    const expectedResponseId = Number(responseId);
+    const syncKey = `${id}:${expectedResponseId}`;
+    const existingSync = responseSyncsInFlight.get(syncKey);
+
+    if (existingSync) {
+        return existingSync;
+    }
+
+    const sync = (async () => {
+        let lastError = null;
+
+        for (let attempt = 0; attempt <= RESPONSE_SYNC_RETRY_DELAYS.length; attempt++) {
+            try {
+                const inquiry = await requestFreshInquiry(id);
+                const latestResponseId = Number(inquiry?.latest_response?.id);
+
+                if (
+                    Number.isSafeInteger(latestResponseId)
+                    && latestResponseId >= expectedResponseId
+                ) {
+                    return inquiry;
+                }
+            } catch (error) {
+                lastError = error;
+            }
+
+            if (attempt < RESPONSE_SYNC_RETRY_DELAYS.length) {
+                await new Promise(resolve => {
+                    window.setTimeout(resolve, RESPONSE_SYNC_RETRY_DELAYS[attempt]);
+                });
+            }
+        }
+
+        if (lastError) {
+            throw lastError;
+        }
+
+        throw new Error(`Support response ${expectedResponseId} was not visible after refresh.`);
+    })();
+
+    responseSyncsInFlight.set(syncKey, sync);
+
+    try {
+        return await sync;
+    } finally {
+        if (responseSyncsInFlight.get(syncKey) === sync) {
+            responseSyncsInFlight.delete(syncKey);
+        }
+    }
+}
+
+/**
  * Reconcile the tickets the citizen currently has open. Reverb remains the
  * fast path; this low-volume fallback repairs missed events after a transient
  * connection or card-insertion race without refreshing the whole page.
@@ -228,11 +288,19 @@ async function reconcileOpenInquiries() {
             const inquiry = await fetchInquiry(supportRequestId);
             const serverUpdatedAt = timestampValue(inquiry.updated_at);
             const cardUpdatedAt = timestampValue(card.dataset.updatedAt);
+            const serverLatestResponseId = Number(inquiry.latest_response?.id ?? 0);
+            const cardLatestResponseId = Number(card.dataset.latestResponseId ?? 0);
+            const hasNewResponse = Number.isSafeInteger(serverLatestResponseId)
+                && serverLatestResponseId > cardLatestResponseId;
+            const hasStatusChange = String(inquiry.deleted_at ? 'trashed' : inquiry.status)
+                !== String(card.dataset.status || '');
+            const hasNewerTimestamp = serverUpdatedAt !== null && cardUpdatedAt !== null
+                ? serverUpdatedAt > cardUpdatedAt
+                : String(inquiry.updated_at || '') !== String(card.dataset.updatedAt || '');
+
             if (
                 Number(inquiry.id) !== supportRequestId
-                || (serverUpdatedAt !== null && cardUpdatedAt !== null && serverUpdatedAt <= cardUpdatedAt)
-                || (serverUpdatedAt === null && cardUpdatedAt === null
-                    && String(inquiry.updated_at || '') === String(card.dataset.updatedAt || ''))
+                || (!hasNewResponse && !hasStatusChange && !hasNewerTimestamp)
             ) {
                 return;
             }
@@ -273,7 +341,10 @@ async function handleRealtimeResponse(payload) {
          * Fetch fresh server state rather than trusting
          * the broadcast payload.
          */
-        const inquiry = await requestFreshInquiry(supportRequestId);
+        const inquiry = await fetchInquiryForResponse(
+            supportRequestId,
+            payload.response_id
+        );
 
         /**
          * Make sure the returned inquiry still belongs
@@ -406,8 +477,11 @@ async function handleRealtimeStatusUpdate(payload) {
     }
 
     try {
+        const responseId = Number(payload.response_id);
         const inquiry = payload.action === 'response_created'
-            ? await fetchInquiry(supportRequestId)
+            && Number.isSafeInteger(responseId)
+            && responseId > 0
+            ? await fetchInquiryForResponse(supportRequestId, responseId)
             : await requestFreshInquiry(supportRequestId);
 
         if (
